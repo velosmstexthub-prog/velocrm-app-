@@ -676,6 +676,20 @@ footer{padding:25px;text-align:center;border-top:1px solid #292929;color:#777;fo
 #interactions .interaction-customer-option.is-selected,#followups .interaction-customer-option.is-selected{justify-content:space-between;border-color:#d0d0d0;background:#303030;color:#fff}
 
 
+/* Getting Started guide */
+.getting-started-hero{padding:19px 20px;margin:0 0 16px;border:1px solid #484848;border-radius:11px;background:linear-gradient(135deg,#202020,#111)}
+.getting-started-hero strong{display:block;font-size:16px;color:#eee;margin-bottom:5px}
+.getting-started-hero p,.getting-started-card p,.getting-started-help p{color:#999;font-size:13px;line-height:1.65}
+.getting-started-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.getting-started-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:18px;border:1px solid #383838;border-radius:11px;background:linear-gradient(145deg,#191919,#101010)}
+.getting-started-card>span{color:#aaa;font-size:10px;font-weight:700;letter-spacing:1.8px;margin-bottom:11px}
+.getting-started-card h2{font-size:16px;margin-bottom:7px}
+.getting-started-card p{flex:1;margin-bottom:15px}
+.getting-started-card button{min-height:42px}
+.getting-started-help{margin-top:14px}
+.getting-started-help h2{font-size:17px;margin-bottom:6px}
+.getting-started-help p{margin-bottom:13px}
+@media(max-width:560px){.getting-started-grid{grid-template-columns:1fr}.getting-started-card{padding:16px}}
 /* About page: product story and VeloAxis ecosystem */
 .about-hero{position:relative;overflow:hidden;padding:28px 24px;margin-bottom:30px;border:1px solid #454545;border-radius:15px;background:radial-gradient(circle at 88% 15%,rgba(220,220,220,.13),transparent 32%),linear-gradient(135deg,#202020,#101010 76%)}
 .about-eyebrow,.about-section-heading small,.about-mission-card>small,.about-ecosystem small{color:#c7c7c7;font-size:10px;font-weight:700;letter-spacing:2.2px}
@@ -805,6 +819,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 <div id="appShell">
 <nav>
   <button class="active" onclick="showPage('dashboard',this)">Dashboard</button>
+  <button onclick="showPage('gettingStarted',this)">Getting Started</button>
   <button onclick="showPage('customers',this)">Customers</button>
   <button onclick="showPage('addCustomer',null)">Add Customer</button>
   <button onclick="showPage('followups',this)">Follow-ups</button>
@@ -857,6 +872,40 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
       <div class="section-heading"><h2>Upcoming follow-ups</h2><button type="button" class="secondary" onclick="showPage('followups',document.querySelectorAll('nav button')[3])">View all</button></div>
       <div id="upcomingFollowups"><p class="empty">Your upcoming reminders will appear here.</p></div>
     </section>
+  </div>
+</section>
+<section id="gettingStarted" class="page">
+  <div class="welcome"><small>YOUR FIRST STEPS</small><h1>Getting Started with VeloCRM</h1><p>A simple guide to setting up your workspace and building stronger customer relationships.</p></div>
+  <div class="getting-started-hero">
+    <strong>Start with the customer. Build from there.</strong>
+    <p>VeloCRM brings your customer records, conversations and follow-up reminders together. You can complete these steps at your own pace.</p>
+  </div>
+  <div class="getting-started-grid">
+    <article class="getting-started-card">
+      <span>01</span><h2>Add your first customer</h2>
+      <p>Save a customer's name and, when available, their phone number or email address. You can update the record later.</p>
+      <button type="button" onclick="showPage('addCustomer',null)">Add a customer</button>
+    </article>
+    <article class="getting-started-card">
+      <span>02</span><h2>Record a conversation</h2>
+      <p>After a call, WhatsApp chat, email or in-person discussion, save a short note so you can remember what happened.</p>
+      <button type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">Record interaction</button>
+    </article>
+    <article class="getting-started-card">
+      <span>03</span><h2>Schedule your next follow-up</h2>
+      <p>Choose a saved customer, write what you need to do and set a date and time for the reminder.</p>
+      <button type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">Schedule follow-up</button>
+    </article>
+    <article class="getting-started-card">
+      <span>04</span><h2>Choose your reminder preferences</h2>
+      <p>Visit Notifications to choose whether to receive email reminders and when they should be sent. Android push notifications are not available yet.</p>
+      <button type="button" onclick="showPage('notifications',document.querySelectorAll('nav button')[6])">Notification settings</button>
+    </article>
+  </div>
+  <div class="panel getting-started-help">
+    <h2>Keep your workspace organised</h2>
+    <p>Use Customers to search and review records, Follow-ups to track what is due, Interactions to review conversations, and Billing &amp; Payments to view your subscription and verified Paystack payment records.</p>
+    <button type="button" class="secondary" onclick="showPage('about',document.querySelectorAll('nav button')[8])">Learn about VeloCRM</button>
   </div>
 </section>
 <section id="billing" class="page">
@@ -979,7 +1028,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   <div class="welcome"><small>WORKSPACE SETTINGS</small><h1>Notification Preferences</h1><p>Choose how and when VeloCRM should remind you about customer follow-ups.</p></div>
   <div class="panel notification-panel">
     <h2>Email reminders</h2>
-    <p class="empty">Turn this on only if you want VeloCRM to send reminder emails to the email address on your account. Email delivery is being prepared and will not start until the service is configured.</p>
+    <p class="empty">Choose whether to receive follow-up reminder emails at the email address on your VeloCRM account. Set your preferred reminder timing below. Android push notifications are not available yet.</p>
     <form id="notificationPreferencesForm" class="form-box notification-form">
       <label class="notification-toggle" for="emailRemindersEnabled"><span><strong>Enable email reminders</strong><small>I agree to receive follow-up reminder emails from VeloCRM.</small></span><input id="emailRemindersEnabled" type="checkbox"></label>
       <label for="minutesBeforeDue">Reminder before a follow-up is due</label>
@@ -1728,7 +1777,7 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
  try{
   const {error}=await veloSupabase.from("notification_preferences").update(preferences).eq("user_id",currentUser.id);
   if(error)throw error;
-  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled in your settings, but delivery will begin only after the email service is activated.":"Preferences saved. Email reminders remain off.","success");
+  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled in your settings. Check your account email and reminder schedule.":"Preferences saved. Email reminders remain off.","success");
  }catch(error){showMessage(message,error.message||"Could not save notification preferences.","error")}
  finally{button.disabled=false;button.textContent="Save Preferences"}
 });
