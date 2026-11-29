@@ -10,13 +10,13 @@
 
 <meta name="theme-color" content="#090909">
 
-<link rel="canonical" href="https://velosmstexthub-prog.github.io/velocrm-app-/">
+<link rel="canonical" href="https://crm.veloaxis.com.ng/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VeloAxis">
 <meta property="og:title" content="VeloCRM by VeloAxis | Customer Management Software">
 <meta property="og:description" content="Organise customer records, track interactions and manage follow-ups with VeloCRM, a business software product by VeloAxis.">
-<meta property="og:url" content="https://velosmstexthub-prog.github.io/velocrm-app-/">
+<meta property="og:url" content="https://crm.veloaxis.com.ng/">
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="VeloCRM by VeloAxis">
@@ -38,7 +38,7 @@
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "description": "VeloCRM helps businesses organise customer records, track interactions and manage follow-up reminders.",
-      "url": "https://velosmstexthub-prog.github.io/velocrm-app-/",
+      "url": "https://crm.veloaxis.com.ng/",
       "provider": {
         "@id": "https://veloaxis.com.ng/#organization"
       },
@@ -811,6 +811,16 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
     </div>
     <span class="subscription-status-pill"><span class="subscription-status-dot" aria-hidden="true"></span><span id="subscriptionStatusLabel">Loading</span></span>
   </section>
+  <section class="panel" id="paymentPlansCard" style="margin:0 0 24px">
+    <div class="section-heading" style="margin:0 0 8px"><h2>Choose your VeloCRM plan</h2><span class="tag">TEST PAYMENTS</span></div>
+    <p style="color:#999;font-size:13px;margin-bottom:14px">Choose a monthly plan to continue after your trial. Payments are processed securely by Paystack. No automatic card deductions are enabled.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px">
+      <div style="padding:14px;border:1px solid #444;border-radius:8px;background:#101010"><strong>Basic</strong><h3 style="font-size:23px;margin:7px 0">₦4,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('basic')">Choose Basic</button></div>
+      <div style="padding:14px;border:1px solid #777;border-radius:8px;background:#171717"><strong>Growth</strong><h3 style="font-size:23px;margin:7px 0">₦8,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('growth')">Choose Growth</button></div>
+      <div style="padding:14px;border:1px solid #444;border-radius:8px;background:#101010"><strong>Business</strong><h3 style="font-size:23px;margin:7px 0">₦15,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('business')">Choose Business</button></div>
+    </div>
+    <div id="paymentMessage" class="notice" style="display:none;margin-top:13px" role="status" aria-live="polite"></div>
+  </section>
   <div class="dashboard-actions" aria-label="Quick actions">
     <button class="dashboard-action primary" type="button" onclick="showPage('addCustomer',null)">＋ Add customer</button>
     <button class="dashboard-action" type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[3])">＋ Schedule follow-up</button>
@@ -938,7 +948,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   <div class="welcome"><small>WORKSPACE SETTINGS</small><h1>Notification Preferences</h1><p>Choose how and when VeloCRM should remind you about customer follow-ups.</p></div>
   <div class="panel notification-panel">
     <h2>Email reminders</h2>
-    <p class="empty">Turn this on only if you want VeloCRM to send reminder emails to the email address on your account. Email delivery is being prepared and will not start until the service is configured.</p>
+    <p class="empty">Turn this on if you want VeloCRM to send follow-up reminder emails to the email address on your account. You can change your reminder preferences at any time.</p>
     <form id="notificationPreferencesForm" class="form-box notification-form">
       <label class="notification-toggle" for="emailRemindersEnabled"><span><strong>Enable email reminders</strong><small>I agree to receive follow-up reminder emails from VeloCRM.</small></span><input id="emailRemindersEnabled" type="checkbox"></label>
       <label for="minutesBeforeDue">Reminder before a follow-up is due</label>
@@ -1059,7 +1069,33 @@ document.getElementById("forgotPasswordForm").addEventListener("submit",async fu
 document.getElementById("newPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const password=document.getElementById("newPassword").value,confirmation=document.getElementById("confirmNewPassword").value,button=document.getElementById("saveNewPasswordBtn");if(password.length<12){showMessage(authMessage,"Your new password must contain at least 12 characters.","error");return}if(password!==confirmation){showMessage(authMessage,"The passwords do not match. Please check them and try again.","error");return}button.disabled=true;button.textContent="Saving...";try{const {error}=await veloSupabase.auth.updateUser({password});if(error)throw error;await veloSupabase.auth.signOut();recoveryMode=false;setAuthMode("login");showMessage(authMessage,"Your password has been updated. Please log in with your new password.","success");document.getElementById("newPasswordForm").reset()}catch(error){showMessage(authMessage,error.message||"We couldn't update your password. Please request a new reset link.","error")}finally{button.disabled=false;button.textContent="Save new password"}});
 async function openWorkspace(user){
  currentUser=user;currentSubscription=null;clearMessage(authMessage);authScreen.style.display="none";appShell.style.display="block";document.getElementById("signOutBtn").style.display="inline-block";
- try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();await loadCustomers();await loadFollowUps();await loadInteractions()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[1]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+ try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[1]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+}
+const VELOCRM_PLAN_LABELS={basic:"Basic",growth:"Growth",business:"Business"};
+async function startPaystackCheckout(plan){
+ const message=document.getElementById("paymentMessage");
+ if(!currentUser||!currentBusiness){showMessage(message,"Please sign in to your VeloCRM workspace before choosing a plan.","error");return}
+ if(!VELOCRM_PLAN_LABELS[plan]){showMessage(message,"Please choose a valid plan.","error");return}
+ const buttons=Array.from(document.querySelectorAll("#paymentPlansCard button"));buttons.forEach(button=>button.disabled=true);showMessage(message,"Connecting securely to Paystack...","");
+ try{
+  const {data,error}=await veloSupabase.functions.invoke("initialize-paystack",{body:{plan}});
+  if(error)throw error;
+  if(!data?.authorization_url||!data?.reference)throw new Error(data?.error||"Paystack did not return a checkout link.");
+  window.location.assign(data.authorization_url);
+ }catch(error){showMessage(message,error.message||"We could not start the payment. Please try again.","error");buttons.forEach(button=>button.disabled=false)}
+}
+async function handlePaystackReturn(){
+ const params=new URLSearchParams(window.location.search);const reference=params.get("reference")||params.get("trxref");
+ if(!reference||!currentUser)return;
+ const message=document.getElementById("paymentMessage");showMessage(message,"Payment received. Confirming it securely with Paystack...","");
+ try{
+  const {data,error}=await veloSupabase.functions.invoke("verify-paystack",{body:{reference}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||"Payment has not been confirmed yet.");
+  showMessage(message,data.message||"Payment confirmed. Your subscription is active.","success");
+  await loadBusinessSubscription();
+ }catch(error){showMessage(message,error.message||"We could not confirm this payment yet. If Paystack charged you, please contact VeloAxis support before paying again.","error")}
+ finally{params.delete("reference");params.delete("trxref");const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;window.history.replaceState({},document.title,cleanUrl)}
 }
 async function loadBusinessSubscription(){
  const title=document.getElementById("subscriptionStatusTitle"),description=document.getElementById("subscriptionStatusDescription"),label=document.getElementById("subscriptionStatusLabel");
@@ -1617,7 +1653,7 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
  try{
   const {error}=await veloSupabase.from("notification_preferences").update(preferences).eq("user_id",currentUser.id);
   if(error)throw error;
-  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled in your settings, but delivery will begin only after the email service is activated.":"Preferences saved. Email reminders remain off.","success");
+  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled. VeloCRM will send reminders according to your saved preferences when eligible follow-ups are due.":"Preferences saved. Email reminders remain off.","success");
  }catch(error){showMessage(message,error.message||"Could not save notification preferences.","error")}
  finally{button.disabled=false;button.textContent="Save Preferences"}
 });
