@@ -10,13 +10,13 @@
 
 <meta name="theme-color" content="#090909">
 
-<link rel="canonical" href="https://crm.veloaxis.com.ng/">
+<link rel="canonical" href="https://velosmstexthub-prog.github.io/velocrm-app-/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="VeloAxis">
 <meta property="og:title" content="VeloCRM by VeloAxis | Customer Management Software">
 <meta property="og:description" content="Organise customer records, track interactions and manage follow-ups with VeloCRM, a business software product by VeloAxis.">
-<meta property="og:url" content="https://crm.veloaxis.com.ng/">
+<meta property="og:url" content="https://velosmstexthub-prog.github.io/velocrm-app-/">
 
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="VeloCRM by VeloAxis">
@@ -38,7 +38,7 @@
       "applicationCategory": "BusinessApplication",
       "operatingSystem": "Web",
       "description": "VeloCRM helps businesses organise customer records, track interactions and manage follow-up reminders.",
-      "url": "https://crm.veloaxis.com.ng/",
+      "url": "https://velosmstexthub-prog.github.io/velocrm-app-/",
       "provider": {
         "@id": "https://veloaxis.com.ng/#organization"
       },
@@ -83,6 +83,21 @@ nav button{background:#1b1b1b;color:#ccc;white-space:normal;min-height:46px;padd
 nav button.active{background:linear-gradient(135deg,#dedede,#a9a9a9);color:#080808;border-color:#eee;box-shadow:0 3px 12px rgba(192,192,192,.12)}
 nav button:focus-visible{outline:2px solid #c0c0c0;outline-offset:2px}
 @media(min-width:700px){nav{grid-template-columns:repeat(6,minmax(0,1fr));max-width:1100px;margin:auto;padding:16px 20px}nav button{font-size:14px}}
+.billing-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 24px}
+.billing-summary-card{background:#141414;border:1px solid #353535;border-radius:9px;padding:16px}
+.billing-summary-card span{display:block;color:#999;font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.billing-summary-card strong{display:block;color:#eee;font-size:18px;margin-top:8px;overflow-wrap:anywhere}
+.billing-transaction{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:15px 0;border-bottom:1px solid #292929}
+.billing-transaction:last-child{border-bottom:0}
+.billing-transaction-main{min-width:0;flex:1}
+.billing-transaction-main strong{display:block;color:#eee;font-size:14px;overflow-wrap:anywhere}
+.billing-transaction-main p{margin:5px 0;color:#999;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.billing-transaction-side{text-align:right;flex:0 0 auto}
+.billing-transaction-side strong{display:block;color:#eee;font-size:15px}
+.billing-status{display:inline-block;margin-top:6px;padding:4px 8px;border:1px solid #526c58;border-radius:99px;color:#c9e5cf;font-size:10px;text-transform:uppercase;letter-spacing:.6px}
+.billing-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.billing-actions button{font-size:11px;padding:7px 9px}
+@media(max-width:480px){.billing-transaction{flex-direction:column}.billing-transaction-side{text-align:left}.billing-transaction-side strong{display:inline-block;margin-right:8px}}
 .page{display:none}.page.active{display:block}
 input,select,textarea{width:100%;background:#202020;color:white;border:1px solid #444;padding:12px;margin:8px 0 15px;border-radius:4px;font:inherit}
 select option{background:#202020;color:#fff}
@@ -795,6 +810,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   <button onclick="showPage('followups',this)">Follow-ups</button>
   <button onclick="showPage('interactions',this)">Interactions</button>
   <button onclick="showPage('notifications',this)">Notifications</button>
+  <button onclick="showPage('billing',this)">Billing &amp; Payments</button>
   <button onclick="showPage('about',this)">About</button>
 </nav>
 <main>
@@ -842,6 +858,21 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
       <div id="upcomingFollowups"><p class="empty">Your upcoming reminders will appear here.</p></div>
     </section>
   </div>
+</section>
+<section id="billing" class="page">
+  <div class="welcome"><small>ACCOUNT &amp; PAYMENTS</small><h1>Billing &amp; Payments</h1><p>Manage your VeloCRM subscription and keep track of your payment records.</p></div>
+  <div class="billing-summary-grid">
+    <div class="billing-summary-card"><span>Current plan</span><strong id="billingCurrentPlan">Loading…</strong></div>
+    <div class="billing-summary-card"><span>Subscription status</span><strong id="billingCurrentStatus">Loading…</strong></div>
+    <div class="billing-summary-card"><span>Next renewal / expiry</span><strong id="billingRenewalDate">Loading…</strong></div>
+  </div>
+  <section class="panel" style="margin-bottom:18px">
+    <div class="section-heading" style="margin:0 0 8px"><h2>Payment history</h2><button type="button" class="secondary" id="refreshPaymentsBtn" onclick="loadPaymentTransactions()">Refresh</button></div>
+    <p style="color:#999;font-size:12px;margin-bottom:12px">Successful VeloCRM payments made through Paystack appear here with their reference and receipt.</p>
+    <div id="paymentHistoryMessage" class="notice" style="display:none" role="status" aria-live="polite"></div>
+    <div id="paymentHistoryList"><p class="empty">Loading your payment history…</p></div>
+  </section>
+  <p style="color:#888;font-size:11px;line-height:1.6">Receipts are generated from verified payment records. VeloCRM does not store your card number or banking credentials. Subscription renewals are manual; automatic deductions are not enabled.</p>
 </section>
 <section id="customers" class="page">
   <div class="welcome"><small>CUSTOMER MANAGEMENT</small><h1>Your Customers</h1><p>Keep your customer information organised in one place.</p></div>
@@ -948,7 +979,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   <div class="welcome"><small>WORKSPACE SETTINGS</small><h1>Notification Preferences</h1><p>Choose how and when VeloCRM should remind you about customer follow-ups.</p></div>
   <div class="panel notification-panel">
     <h2>Email reminders</h2>
-    <p class="empty">Turn this on if you want VeloCRM to send follow-up reminder emails to the email address on your account. You can change your reminder preferences at any time.</p>
+    <p class="empty">Turn this on only if you want VeloCRM to send reminder emails to the email address on your account. Email delivery is being prepared and will not start until the service is configured.</p>
     <form id="notificationPreferencesForm" class="form-box notification-form">
       <label class="notification-toggle" for="emailRemindersEnabled"><span><strong>Enable email reminders</strong><small>I agree to receive follow-up reminder emails from VeloCRM.</small></span><input id="emailRemindersEnabled" type="checkbox"></label>
       <label for="minutesBeforeDue">Reminder before a follow-up is due</label>
@@ -1047,7 +1078,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 const VELO_SUPABASE_URL = "https://fvfmtdvzmcrojhdckvhe.supabase.co";
 const VELO_SUPABASE_KEY = "sb_publishable_9wGu3S-3qBJLrBYNAj_mgQ_ARyLUAMS";
 const veloSupabase = window.supabase.createClient(VELO_SUPABASE_URL, VELO_SUPABASE_KEY);
-let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,customers=[],followUps=[],interactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all";
+let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all";
 const authScreen=document.getElementById("authScreen"),appShell=document.getElementById("appShell"),authMessage=document.getElementById("authMessage"),customerDetails=document.getElementById("customerDetails"),customerActionMessage=document.getElementById("customerActionMessage");
 function confirmVeloCRM({title="Are you sure?",message="This action cannot be undone.",confirmText="Delete"}={}){
  return new Promise(resolve=>{const overlay=document.getElementById("veloConfirmOverlay"),titleEl=document.getElementById("veloConfirmTitle"),messageEl=document.getElementById("veloConfirmText"),cancel=document.getElementById("veloConfirmCancel"),accept=document.getElementById("veloConfirmAccept");let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");cancel.removeEventListener("click",onCancel);accept.removeEventListener("click",onAccept);overlay.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKey);resolve(value)};const onCancel=()=>finish(false),onAccept=()=>finish(true),onBackdrop=e=>{if(e.target===overlay)finish(false)},onKey=e=>{if(e.key==="Escape")finish(false);if(e.key==="Enter")finish(true)};titleEl.textContent=title;messageEl.textContent=message;accept.textContent=confirmText;cancel.addEventListener("click",onCancel);accept.addEventListener("click",onAccept);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");cancel.focus()});
@@ -1069,7 +1100,7 @@ document.getElementById("forgotPasswordForm").addEventListener("submit",async fu
 document.getElementById("newPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const password=document.getElementById("newPassword").value,confirmation=document.getElementById("confirmNewPassword").value,button=document.getElementById("saveNewPasswordBtn");if(password.length<12){showMessage(authMessage,"Your new password must contain at least 12 characters.","error");return}if(password!==confirmation){showMessage(authMessage,"The passwords do not match. Please check them and try again.","error");return}button.disabled=true;button.textContent="Saving...";try{const {error}=await veloSupabase.auth.updateUser({password});if(error)throw error;await veloSupabase.auth.signOut();recoveryMode=false;setAuthMode("login");showMessage(authMessage,"Your password has been updated. Please log in with your new password.","success");document.getElementById("newPasswordForm").reset()}catch(error){showMessage(authMessage,error.message||"We couldn't update your password. Please request a new reset link.","error")}finally{button.disabled=false;button.textContent="Save new password"}});
 async function openWorkspace(user){
  currentUser=user;currentSubscription=null;clearMessage(authMessage);authScreen.style.display="none";appShell.style.display="block";document.getElementById("signOutBtn").style.display="inline-block";
- try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[1]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+ try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[1]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
 }
 const VELOCRM_PLAN_LABELS={basic:"Basic",growth:"Growth",business:"Business"};
 async function startPaystackCheckout(plan){
@@ -1103,8 +1134,8 @@ async function loadBusinessSubscription(){
  try{
   const {data,error}=await veloSupabase.from("business_subscriptions").select("plan,status,trial_started_at,trial_ends_at,current_period_ends_at").eq("business_id",currentBusiness.id).maybeSingle();
   if(error)throw error;
-  if(!data){currentSubscription=null;title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Please contact VeloAxis support if this continues.";label.textContent="Not found";return}
-  currentSubscription=data;
+  if(!data){currentSubscription=null;renderBillingSummary();title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Please contact VeloAxis support if this continues.";label.textContent="Not found";return}
+  currentSubscription=data;renderBillingSummary();
   if(data.status==="grandfathered"){
    title.textContent="Early access is active";description.textContent="Your existing VeloCRM workspace is protected under grandfathered access. No trial countdown applies.";label.textContent="Early access";
   }else if(data.status==="trial"){
@@ -1120,6 +1151,50 @@ async function loadBusinessSubscription(){
    title.textContent=names[data.status]||"Subscription status";description.textContent="Your workspace remains available for now. Contact VeloAxis support for assistance.";label.textContent=data.status.replace(/_/g," ");
   }
  }catch(error){currentSubscription=null;title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Subscription information could not be loaded just now.";label.textContent="Unavailable";console.warn("VeloCRM subscription lookup:",error.message||error)}
+}
+function formatNairaFromKobo(amount){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(amount||0)/100)}
+function renderBillingSummary(){
+ const plan=document.getElementById("billingCurrentPlan"),status=document.getElementById("billingCurrentStatus"),renewal=document.getElementById("billingRenewalDate");
+ if(!plan||!status||!renewal)return;
+ const data=currentSubscription||{};const names={basic:"Basic",growth:"Growth",business:"Business",trial:"Trial",legacy:"Early Access",enterprise:"Enterprise"};
+ plan.textContent=names[data.plan]||data.plan||"Not available";
+ status.textContent=data.status?data.status.replace(/_/g," "):"Not available";
+ const date=data.current_period_ends_at||data.trial_ends_at;renewal.textContent=date?new Date(date).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"Not scheduled";
+}
+function renderPaymentHistory(){
+ const target=document.getElementById("paymentHistoryList");if(!target)return;
+ if(!paymentTransactions.length){target.innerHTML='<p class="empty">No payment records yet. Verified VeloCRM payments will appear here.</p>';return}
+ target.innerHTML=paymentTransactions.map(tx=>{
+  const plan=String(tx.plan||"VeloCRM").replace(/^./,c=>c.toUpperCase());
+  const date=tx.paid_at?new Date(tx.paid_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"}):"Date unavailable";
+  const ref=escapeHTML(tx.provider_reference||"Reference unavailable");
+  const channel=tx.channel?" · "+escapeHTML(tx.channel):"";
+  return `<article class="billing-transaction"><div class="billing-transaction-main"><strong>${escapeHTML(plan)} plan · ${escapeHTML(date)}</strong><p>Reference: ${ref}</p><p>Paystack${channel}</p><div class="billing-actions"><button type="button" class="secondary" onclick="downloadPaymentReceipt('${escapeHTML(tx.id)}')">Download receipt</button><button type="button" class="secondary" onclick="copyPaymentReference('${escapeHTML(tx.id)}')">Copy reference</button></div></div><div class="billing-transaction-side"><strong>${formatNairaFromKobo(tx.amount_kobo)}</strong><span class="billing-status">${escapeHTML(tx.status||"success")}</span></div></article>`;
+ }).join("");
+}
+async function loadPaymentTransactions(){
+ const target=document.getElementById("paymentHistoryList"),message=document.getElementById("paymentHistoryMessage"),button=document.getElementById("refreshPaymentsBtn");
+ if(!target||!currentBusiness)return;
+ if(button)button.disabled=true;target.innerHTML='<p class="empty">Loading your payment history…</p>';clearMessage(message);
+ try{
+  const {data,error}=await veloSupabase.from("payment_transactions").select("id,provider,provider_reference,plan,amount_kobo,currency,status,channel,paid_at,created_at").eq("business_id",currentBusiness.id).order("paid_at",{ascending:false}).limit(50);
+  if(error)throw error;paymentTransactions=data||[];renderPaymentHistory();renderBillingSummary();
+ }catch(error){paymentTransactions=[];target.innerHTML='<p class="empty">Payment history could not be loaded. Please refresh or try again later.</p>';showMessage(message,"Billing records are not available yet. If this continues after setup, contact VeloAxis support. Details: "+(error.message||"Unable to load payment history."),"error");console.warn("VeloCRM payment history:",error.message||error)}
+ finally{if(button)button.disabled=false}
+}
+function copyPaymentReference(id){
+ const tx=paymentTransactions.find(item=>item.id===id);if(!tx)return;
+ const value=tx.provider_reference||"";
+ if(navigator.clipboard?.writeText){navigator.clipboard.writeText(value).then(()=>showMessage(document.getElementById("paymentHistoryMessage"),"Transaction reference copied.","success")).catch(()=>showMessage(document.getElementById("paymentHistoryMessage"),"Copy was unavailable. You can select the reference manually.","error"))}
+ else{showMessage(document.getElementById("paymentHistoryMessage"),"Copy is not supported in this browser. Please select the reference manually.","error")}
+}
+function downloadPaymentReceipt(id){
+ const tx=paymentTransactions.find(item=>item.id===id);if(!tx)return;
+ const escapeReceipt=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const date=tx.paid_at?new Date(tx.paid_at).toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"}):"Not available";
+ const amount=formatNairaFromKobo(tx.amount_kobo),plan=String(tx.plan||"").toUpperCase(),business=currentBusiness?.name||"VeloCRM customer";
+ const receipt=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeloCRM Payment Receipt</title><style>body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717;margin:0;padding:24px}.receipt{max-width:620px;margin:24px auto;background:#fff;padding:32px;border:1px solid #ddd;border-radius:12px}.brand{font-size:12px;letter-spacing:3px;color:#666}.amount{font-size:30px;font-weight:700;margin:20px 0}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #eee}.row span:first-child{color:#666}.status{color:#176b35;font-weight:700}.foot{margin-top:24px;color:#777;font-size:12px;line-height:1.6}@media print{body{background:#fff;padding:0}.receipt{border:0;margin:0}}</style></head><body><main class="receipt"><div class="brand">VELOAXIS · VELOCRM</div><h1>Payment receipt</h1><p>Thank you for choosing VeloCRM.</p><div class="amount">${escapeReceipt(amount)}</div><div class="row"><span>Business</span><strong>${escapeReceipt(business)}</strong></div><div class="row"><span>Plan</span><strong>${escapeReceipt(plan)}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceipt(date)}</strong></div><div class="row"><span>Payment provider</span><strong>Paystack</strong></div><div class="row"><span>Transaction reference</span><strong>${escapeReceipt(tx.provider_reference)}</strong></div><div class="row"><span>Status</span><strong class="status">${escapeReceipt(String(tx.status||"success").toUpperCase())}</strong></div><p class="foot">This receipt was generated from a verified VeloCRM payment record. It is not a tax invoice. For assistance, contact velosmstexthub@gmail.com.</p><button onclick="window.print()">Print / Save as PDF</button></main></body></html>`;
+ const blob=new Blob([receipt],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="VeloCRM-Receipt-"+(tx.provider_reference||"payment")+".html";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 async function loadCustomers(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customers").select("id,business_id,name,phone,email,created_at").eq("business_id",currentBusiness.id).order("created_at",{ascending:false});if(error)throw error;customers=data||[];if(selectedCustomerId&&!customers.some(c=>c.id===selectedCustomerId)){selectedCustomerId=null;editingCustomer=false}renderCustomers()}
 async function loadFollowUps(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("follow_ups").select("id,customer_id,note,due_at,status,customers(name)").order("due_at",{ascending:true});if(error)throw error;followUps=data||[];renderFollowUps();renderCustomerDetails()}
@@ -1653,19 +1728,19 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
  try{
   const {error}=await veloSupabase.from("notification_preferences").update(preferences).eq("user_id",currentUser.id);
   if(error)throw error;
-  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled. VeloCRM will send reminders according to your saved preferences when eligible follow-ups are due.":"Preferences saved. Email reminders remain off.","success");
+  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled in your settings, but delivery will begin only after the email service is activated.":"Preferences saved. Email reminders remain off.","success");
  }catch(error){showMessage(message,error.message||"Could not save notification preferences.","error")}
  finally{button.disabled=false;button.textContent="Save Preferences"}
 });
 function showPage(id,button){
  document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(navButton=>navButton.classList.remove("active"));if(button)button.classList.add("active");
- if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}
+ if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}
 }
 document.getElementById("signOutBtn").addEventListener("click",async function(){
- this.disabled=true;const {error}=await veloSupabase.auth.signOut();this.disabled=false;if(error){alert("Could not sign out: "+error.message);return}currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")
+ this.disabled=true;const {error}=await veloSupabase.auth.signOut();this.disabled=false;if(error){alert("Could not sign out: "+error.message);return}currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")
 });
 async function startApp(){const {data,error}=await veloSupabase.auth.getSession();if(error){showMessage(authMessage,"We couldn't check your sign-in session. Refresh the page and try again.","error");return}if(data.session?.user&&!recoveryMode)await openWorkspace(data.session.user)}
-veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
+veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
 startApp();
 </script>
 <script>
