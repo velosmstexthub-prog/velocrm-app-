@@ -13,8 +13,10 @@
 <header class="brand"><div class="mark">VA</div><div><strong>VELOAXIS</strong><small>PRIVATE ADMIN CONSOLE</small></div></header>
 <section id="loginPanel" class="panel login"><div class="eyebrow">Restricted access</div><h1 class="title">Administrator sign in</h1><p class="muted">This console is for authorised VeloAxis platform administrators only. Access is checked against Supabase permissions after sign-in.</p><form id="loginForm"><label for="email">Administrator email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row" style="margin-top:18px"><button id="loginBtn" type="submit">Sign in securely</button></div></form><div id="loginMessage" class="notice hidden" role="status"></div></section>
 <section id="dashboard" class="hidden"><div class="row between"><div><div class="eyebrow">Platform operations</div><h1 class="title">Admin dashboard</h1><p class="muted" id="adminIdentity"></p></div><button class="secondary" id="signOutBtn">Sign out</button></div>
-<div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Pending requests</span></div><div class="stat"><b id="reviewCount">0</b><span>Under review</span></div><div class="stat"><b id="closedCount">0</b><span>Approved / rejected</span></div></div>
+<div class="row" style="margin:14px 0"><button id="showRequestsBtn" class="secondary">Deletion requests</button><button id="showBusinessesBtn" class="secondary">Business workspaces</button></div>
+<div id="requestsView"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Pending requests</span></div><div class="stat"><b id="reviewCount">0</b><span>Under review</span></div><div class="stat"><b id="closedCount">0</b><span>Approved / rejected</span></div></div>
 <div class="panel"><div class="row between"><div><div class="eyebrow">Account management</div><h2 style="margin:4px 0">Deletion requests</h2></div><button id="refreshBtn" class="secondary">Refresh list</button></div><div class="toolbar"><input id="searchInput" placeholder="Search email, business or reference…" aria-label="Search requests"><select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><div id="requestMessage" class="notice hidden" role="status"></div><div id="requestList" class="requests"><div class="empty">Loading requests…</div></div></div>
+</div><div id="businessesView" class="panel hidden"><div class="row between"><div><div class="eyebrow">Ecosystem overview</div><h2 style="margin:4px 0">Business workspaces</h2><p class="muted">Workspace and subscription metadata only.</p></div><button id="refreshBusinessesBtn" class="secondary">Refresh</button></div><div class="stats"><div class="stat"><b id="businessTotal">—</b><span>Registered workspaces</span></div><div class="stat"><b id="businessTrials">—</b><span>Trial accounts</span></div><div class="stat"><b id="businessPaid">—</b><span>Active paid subscriptions</span></div></div><div class="toolbar"><input id="businessSearch" placeholder="Search business or account ID…" aria-label="Search businesses"><div id="businessCount" class="notice" style="margin:0">Loading workspaces…</div></div><div id="businessMessage" class="notice hidden" role="status"></div><div id="businessList" class="requests"></div><div class="notice">Privacy boundary: this view does not expose customers, conversations, follow-ups or payment gateway details.</div></div>
 <div class="notice" style="margin-top:16px">Security boundary: approving a request records the decision only. It does not delete the VeloCRM account or business data. Permanent deletion will require a separate verified workflow.</div></section>
 <footer>VeloAxis · Internal platform administration · All access is permission-checked by Supabase</footer>
 </main>
@@ -78,6 +80,27 @@
   show($('requestMessage'),action==='save-note'?'Administrator note saved.':`Request marked ${next.replace('_',' ')}. Audit history recorded.`,'good');
   await loadRequests();
  }
+ let businessRows=[];
+ async function loadBusinesses(){
+  show($('businessMessage'),'Loading business workspaces…');$('businessList').innerHTML='';
+  const {data,error}=await db.functions.invoke('admin-deletion-requests',{body:{action:'businesses'}});
+  if(error||data?.error){show($('businessMessage'),'Could not load workspaces: '+(data?.error||error.message),'error');return}
+  businessRows=data?.businesses||[];
+  $('businessTotal').textContent=businessRows.length;
+  $('businessTrials').textContent=businessRows.filter(b=>b.subscription?.status==='trial').length;
+  $('businessPaid').textContent=businessRows.filter(b=>b.subscription?.status==='active'&&!['trial','legacy','enterprise'].includes(b.subscription?.plan)).length;
+  hide($('businessMessage'));renderBusinesses();
+ }
+ function renderBusinesses(){
+  const q=$('businessSearch').value.trim().toLowerCase();
+  const items=businessRows.filter(b=>[b.name,b.id,b.owner_id].some(v=>String(v||'').toLowerCase().includes(q)));
+  $('businessCount').textContent=`${items.length} of ${businessRows.length} workspaces`;
+  if(!items.length){$('businessList').innerHTML='<div class="empty">No business workspaces match this search.</div>';return}
+  $('businessList').innerHTML=items.map(b=>{const sub=b.subscription||{};const state=sub.status||'no subscription';const expiry=state==='trial'?sub.trial_ends_at:sub.current_period_ends_at;return `<article class="request"><div class="row between"><div><h3>${safe(b.name||'Unnamed business')}</h3><div class="muted">Owner account: ${safe(b.owner_id)}</div></div><span class="pill">${safe(String(state).replaceAll('_',' '))}</span></div><div class="meta"><div><small>Plan</small><span>${safe(String(sub.plan||'—').toUpperCase())}</span></div><div><small>Account created</small><span>${safe(fmt(b.created_at))}</span></div><div><small>Trial / renewal expiry</small><span>${safe(fmt(expiry))}</span></div><div><small>Provider</small><span>${safe(sub.provider||'—')}</span></div><div><small>Workspace ID</small><span>${safe(b.id)}</span></div><div><small>Subscription ID</small><span>${safe(sub.id||'—')}</span></div></div></article>`}).join('');
+ }
+ $('showRequestsBtn').addEventListener('click',()=>{$('requestsView').classList.remove('hidden');$('businessesView').classList.add('hidden')});
+ $('showBusinessesBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.remove('hidden');if(!businessRows.length)loadBusinesses()});
+ $('refreshBusinessesBtn').addEventListener('click',loadBusinesses);$('businessSearch').addEventListener('input',renderBusinesses);
  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;hide($('loginMessage'));try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enterConsole(data.user)}catch(err){show($('loginMessage'),err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
  $('signOutBtn').addEventListener('click',async()=>{await db.auth.signOut();signedInUser=null;rows=[];setSignedOut('You have signed out.')});
  $('refreshBtn').addEventListener('click',loadRequests);$('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
