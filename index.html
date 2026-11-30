@@ -852,12 +852,33 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   </section>
   <section class="panel" id="paymentPlansCard" style="margin:0 0 24px">
     <div class="section-heading" style="margin:0 0 8px"><h2>Choose your VeloCRM plan</h2><span class="tag">TEST PAYMENTS</span></div>
-    <p style="color:#999;font-size:13px;margin-bottom:14px">Choose a monthly plan to continue after your trial. Payments are processed securely by Paystack. No automatic card deductions are enabled.</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px">
-      <div style="padding:14px;border:1px solid #444;border-radius:8px;background:#101010"><strong>Basic</strong><h3 style="font-size:23px;margin:7px 0">₦4,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('basic')">Choose Basic</button></div>
-      <div style="padding:14px;border:1px solid #777;border-radius:8px;background:#171717"><strong>Growth</strong><h3 style="font-size:23px;margin:7px 0">₦8,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('growth')">Choose Growth</button></div>
-      <div style="padding:14px;border:1px solid #444;border-radius:8px;background:#101010"><strong>Business</strong><h3 style="font-size:23px;margin:7px 0">₦15,000<span style="font-size:11px;color:#999"> / month</span></h3><button type="button" style="width:100%" onclick="startPaystackCheckout('business')">Choose Business</button></div>
+    <p style="color:#999;font-size:13px;margin-bottom:16px">Compare the tools and allowances in each plan. All plans include secure customer records, customer profiles, interaction history and follow-up management. Payments are processed securely by Paystack; automatic card deductions are not enabled.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:stretch">
+      <article style="padding:16px;border:1px solid #444;border-radius:10px;background:#101010;display:flex;flex-direction:column;gap:10px">
+        <div><strong style="font-size:16px">Basic</strong><p style="color:#999;font-size:12px;margin:4px 0">For individuals and small businesses</p><h3 style="font-size:25px;margin:8px 0">₦4,000<span style="font-size:11px;color:#999;font-weight:400"> / month</span></h3></div>
+        <ul style="padding-left:18px;margin:0;color:#ddd;font-size:12px;line-height:1.8">
+          <li>Customer management and profiles</li><li>Interaction history and follow-up scheduling</li><li>Business overview dashboard</li><li>1 owner account</li><li>Up to 20 email reminders per month</li><li>No customer import/export allowance</li><li>Essential dashboard insights</li>
+        </ul>
+        <button type="button" style="width:100%;margin-top:auto" onclick="startPaystackCheckout('basic')">Choose Basic</button>
+      </article>
+      <article style="padding:16px;border:1px solid #777;border-radius:10px;background:#171717;display:flex;flex-direction:column;gap:10px">
+        <div><span class="tag">RECOMMENDED</span><strong style="font-size:16px;display:block;margin-top:7px">Growth</strong><p style="color:#aaa;font-size:12px;margin:4px 0">For businesses building momentum</p><h3 style="font-size:25px;margin:8px 0">₦8,000<span style="font-size:11px;color:#999;font-weight:400"> / month</span></h3></div>
+        <p style="font-size:11px;color:#aaa;margin:0">Everything in Basic, plus:</p>
+        <ul style="padding-left:18px;margin:0;color:#eee;font-size:12px;line-height:1.8">
+          <li>Up to 2 staff accounts</li><li>Import/export up to 100 customer records per month</li><li>Up to 100 email reminders per month</li><li>Limited advanced reports and insights</li><li>Expanded customer tracking</li>
+        </ul>
+        <button type="button" style="width:100%;margin-top:auto" onclick="startPaystackCheckout('growth')">Choose Growth</button>
+      </article>
+      <article style="padding:16px;border:1px solid #444;border-radius:10px;background:#101010;display:flex;flex-direction:column;gap:10px">
+        <div><strong style="font-size:16px">Business</strong><p style="color:#999;font-size:12px;margin:4px 0">For established businesses and teams</p><h3 style="font-size:25px;margin:8px 0">₦15,000<span style="font-size:11px;color:#999;font-weight:400"> / month</span></h3></div>
+        <p style="font-size:11px;color:#aaa;margin:0">Everything in Growth, plus:</p>
+        <ul style="padding-left:18px;margin:0;color:#ddd;font-size:12px;line-height:1.8">
+          <li>Up to 10 staff accounts</li><li>Expanded customer import/export allowance</li><li>Up to 500 email reminders per month</li><li>Full advanced reports and insights</li><li>Advanced staff roles and permissions</li><li>Priority support</li>
+        </ul>
+        <button type="button" style="width:100%;margin-top:auto" onclick="startPaystackCheckout('business')">Choose Business</button>
+      </article>
     </div>
+    <p style="font-size:11px;color:#999;line-height:1.6;margin:13px 0 0">Plan allowances and team-management features are being finalised and will be enforced before public launch. Business import/export will operate under a fair-use policy. Your existing records remain yours if your subscription expires.</p>
     <div id="paymentMessage" class="notice" style="display:none;margin-top:13px" role="status" aria-live="polite"></div>
   </section>
   <div class="dashboard-actions" aria-label="Quick actions">
