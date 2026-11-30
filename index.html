@@ -842,6 +842,14 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
     </div>
     <span class="subscription-status-pill"><span class="subscription-status-dot" aria-hidden="true"></span><span id="subscriptionStatusLabel">Loading</span></span>
   </section>
+  <section id="readOnlyNotice" class="subscription-card" style="display:none;border-color:#8a6b42;background:linear-gradient(135deg,#211b12,#111)" role="status" aria-live="polite">
+    <div class="subscription-card-copy">
+      <span class="subscription-card-kicker">READ-ONLY WORKSPACE</span>
+      <h2>Your subscription has expired</h2>
+      <p>You can still view your existing customers, follow-ups, interaction history and payment receipts. To add or change records, choose a plan and renew your subscription below. Your existing data remains safe.</p>
+    </div>
+    <button type="button" onclick="document.getElementById('paymentPlansCard').scrollIntoView({behavior:'smooth',block:'center'})">Renew subscription</button>
+  </section>
   <section class="panel" id="paymentPlansCard" style="margin:0 0 24px">
     <div class="section-heading" style="margin:0 0 8px"><h2>Choose your VeloCRM plan</h2><span class="tag">TEST PAYMENTS</span></div>
     <p style="color:#999;font-size:13px;margin-bottom:14px">Choose a monthly plan to continue after your trial. Payments are processed securely by Paystack. No automatic card deductions are enabled.</p>
@@ -1104,7 +1112,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 const VELO_SUPABASE_URL = "https://fvfmtdvzmcrojhdckvhe.supabase.co";
 const VELO_SUPABASE_KEY = "sb_publishable_9wGu3S-3qBJLrBYNAj_mgQ_ARyLUAMS";
 const veloSupabase = window.supabase.createClient(VELO_SUPABASE_URL, VELO_SUPABASE_KEY);
-let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all";
+let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,workspaceReadOnly=true,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all";
 const authScreen=document.getElementById("authScreen"),appShell=document.getElementById("appShell"),authMessage=document.getElementById("authMessage"),customerDetails=document.getElementById("customerDetails"),customerActionMessage=document.getElementById("customerActionMessage");
 function confirmVeloCRM({title="Are you sure?",message="This action cannot be undone.",confirmText="Delete"}={}){
  return new Promise(resolve=>{const overlay=document.getElementById("veloConfirmOverlay"),titleEl=document.getElementById("veloConfirmTitle"),messageEl=document.getElementById("veloConfirmText"),cancel=document.getElementById("veloConfirmCancel"),accept=document.getElementById("veloConfirmAccept");let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");cancel.removeEventListener("click",onCancel);accept.removeEventListener("click",onAccept);overlay.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKey);resolve(value)};const onCancel=()=>finish(false),onAccept=()=>finish(true),onBackdrop=e=>{if(e.target===overlay)finish(false)},onKey=e=>{if(e.key==="Escape")finish(false);if(e.key==="Enter")finish(true)};titleEl.textContent=title;messageEl.textContent=message;accept.textContent=confirmText;cancel.addEventListener("click",onCancel);accept.addEventListener("click",onAccept);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");cancel.focus()});
@@ -1154,29 +1162,54 @@ async function handlePaystackReturn(){
  }catch(error){showMessage(message,error.message||"We could not confirm this payment yet. If Paystack charged you, please contact VeloAxis support before paying again.","error")}
  finally{params.delete("reference");params.delete("trxref");const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;window.history.replaceState({},document.title,cleanUrl)}
 }
+function subscriptionAllowsWorkspaceWrites(data){
+ if(!data)return false;
+ if(data.status==="grandfathered")return true;
+ const now=Date.now();
+ if(data.status==="trial")return !!data.trial_ends_at&&new Date(data.trial_ends_at).getTime()>now;
+ if(data.status==="active")return !!data.current_period_ends_at&&new Date(data.current_period_ends_at).getTime()>now;
+ return false;
+}
+function applyWorkspaceAccessMode(){
+ const notice=document.getElementById("readOnlyNotice");
+ if(notice)notice.style.display=workspaceReadOnly?"flex":"none";
+ const addNav=document.querySelector('nav button[onclick*="showPage(\'addCustomer"]');
+ if(addNav)addNav.style.display=workspaceReadOnly?"none":"";
+ const quickActions=document.querySelector(".dashboard-actions");if(quickActions)quickActions.style.display=workspaceReadOnly?"none":"";
+ const addForm=document.getElementById("customerForm");if(addForm)addForm.style.display=workspaceReadOnly?"none":"";
+ const followForm=document.getElementById("followupForm");if(followForm)followForm.style.display=workspaceReadOnly?"none":"";
+ const interactionForm=document.getElementById("interactionForm");if(interactionForm)interactionForm.style.display=workspaceReadOnly?"none":"";
+ const notificationForm=document.getElementById("notificationPreferencesForm");if(notificationForm){notificationForm.querySelectorAll("input,select,button").forEach(el=>el.disabled=workspaceReadOnly);}
+ const importButton=document.getElementById("importCustomersBtn");if(importButton)importButton.style.display=workspaceReadOnly?"none":"";
+ const addCustomerButton=document.querySelector('#customers .section-heading .detail-actions button[onclick*="addCustomer"]');if(addCustomerButton)addCustomerButton.style.display=workspaceReadOnly?"none":"";
+ const restoreButton=document.getElementById("chooseRestoreBtn");if(restoreButton)restoreButton.disabled=workspaceReadOnly;
+ if(workspaceReadOnly){editingCustomer=false;editingInteractionId=null;}
+ renderCustomers();renderFollowUps();renderInteractions();
+}
 async function loadBusinessSubscription(){
  const title=document.getElementById("subscriptionStatusTitle"),description=document.getElementById("subscriptionStatusDescription"),label=document.getElementById("subscriptionStatusLabel");
  if(!currentBusiness){title.textContent="Subscription unavailable";description.textContent="Your business workspace is not ready yet.";label.textContent="Unavailable";return}
  try{
   const {data,error}=await veloSupabase.from("business_subscriptions").select("plan,status,trial_started_at,trial_ends_at,current_period_ends_at").eq("business_id",currentBusiness.id).maybeSingle();
   if(error)throw error;
-  if(!data){currentSubscription=null;renderBillingSummary();title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Please contact VeloAxis support if this continues.";label.textContent="Not found";return}
-  currentSubscription=data;renderBillingSummary();
+  if(!data){currentSubscription=null;workspaceReadOnly=true;applyWorkspaceAccessMode();renderBillingSummary();title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Please contact VeloAxis support if this continues.";label.textContent="Not found";return}
+  currentSubscription=data;workspaceReadOnly=!subscriptionAllowsWorkspaceWrites(data);renderBillingSummary();applyWorkspaceAccessMode();
   if(data.status==="grandfathered"){
    title.textContent="Early access is active";description.textContent="Your existing VeloCRM workspace is protected under grandfathered access. No trial countdown applies.";label.textContent="Early access";
   }else if(data.status==="trial"){
    const expiry=data.trial_ends_at?new Date(data.trial_ends_at):null;
    const remaining=expiry&&!Number.isNaN(expiry.getTime())?Math.max(0,Math.ceil((expiry.getTime()-Date.now())/86400000)):null;
    title.textContent=remaining===null?"Your trial is active":"Your 4-day trial is active";
-   description.textContent=remaining===null?"Your trial period has started.":remaining>0?(remaining+" day"+(remaining===1?"":"s")+" remaining. Your trial ends "+expiry.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+"."):"Your trial period has ended. Your workspace remains available while subscription billing is prepared.";
+   description.textContent=remaining===null?"Your trial period has started.":remaining>0?(remaining+" day"+(remaining===1?"":"s")+" remaining. Your trial ends "+expiry.toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})+"."):"Your trial has ended. Your workspace is now read-only. Renew a plan to continue creating and updating records.";
    label.textContent=remaining===null?"Trial":remaining>0?"Trial active":"Trial ended";
   }else if(data.status==="active"){
-   title.textContent="Your subscription is active";description.textContent=data.current_period_ends_at?"Your current subscription period ends "+new Date(data.current_period_ends_at).toLocaleDateString("en-NG",{dateStyle:"medium"})+".":"Your VeloCRM subscription is active.";label.textContent="Active";
+   const expired=data.current_period_ends_at&&new Date(data.current_period_ends_at).getTime()<=Date.now();
+   title.textContent=expired?"Your subscription has expired":"Your subscription is active";description.textContent=expired?"Your workspace is read-only. Renew your plan to restore full access.":data.current_period_ends_at?"Your current subscription period ends "+new Date(data.current_period_ends_at).toLocaleDateString("en-NG",{dateStyle:"medium"})+".":"Your VeloCRM subscription is active.";label.textContent=expired?"Expired":"Active";
   }else{
    const names={past_due:"Payment needs attention",expired:"Subscription expired",cancelled:"Subscription cancelled"};
-   title.textContent=names[data.status]||"Subscription status";description.textContent="Your workspace remains available for now. Contact VeloAxis support for assistance.";label.textContent=data.status.replace(/_/g," ");
+   title.textContent=names[data.status]||"Subscription status";description.textContent="Your workspace is read-only. Renew your subscription to restore full access. Your existing records and payment history remain available.";label.textContent=data.status.replace(/_/g," ");
   }
- }catch(error){currentSubscription=null;title.textContent="Subscription details unavailable";description.textContent="Your workspace remains available. Subscription information could not be loaded just now.";label.textContent="Unavailable";console.warn("VeloCRM subscription lookup:",error.message||error)}
+ }catch(error){currentSubscription=null;workspaceReadOnly=true;applyWorkspaceAccessMode();title.textContent="Subscription details unavailable";description.textContent="Your workspace is temporarily read-only because subscription access could not be verified. Please try again or contact VeloAxis support.";label.textContent="Unavailable";console.warn("VeloCRM subscription lookup:",error.message||error)}
 }
 function formatNairaFromKobo(amount){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(amount||0)/100)}
 function renderBillingSummary(){
@@ -1258,8 +1291,8 @@ function renderInteractions(){
   list.innerHTML=interactions.map(item=>{
     const customerName=item.customers?.name||"Customer";
     const channel=item.channel||"other";
-    if(editingInteractionId===item.id)return `<div class="interaction"><strong>${escapeHTML(customerName)}</strong><form class="form-box" data-interaction-edit-form="${escapeHTML(item.id)}"><label for="editInteractionChannel">Communication channel</label><select id="editInteractionChannel" name="channel"><option value="other" ${channel==="other"?"selected":""}>Other / Not specified</option><option value="whatsapp" ${channel==="whatsapp"?"selected":""}>WhatsApp</option><option value="phone" ${channel==="phone"?"selected":""}>Phone call</option><option value="email" ${channel==="email"?"selected":""}>Email</option><option value="sms" ${channel==="sms"?"selected":""}>SMS</option><option value="in_person" ${channel==="in_person"?"selected":""}>In person</option></select><label for="editInteractionNote">Edit interaction note</label><textarea id="editInteractionNote" name="note" required maxlength="2000">${escapeHTML(item.note)}</textarea><div class="followup-actions"><button type="submit" data-interaction-save="${escapeHTML(item.id)}">Save Changes</button><button type="button" class="secondary" data-interaction-action="cancel" data-id="${escapeHTML(item.id)}">Cancel</button></div></form><p class="tag">Channel: ${escapeHTML(interactionChannelLabel(channel))} · Recorded: ${escapeHTML(formatDate(item.created_at))}</p></div>`;
-    return `<div class="interaction"><strong>${escapeHTML(customerName)}</strong><span class="status">${escapeHTML(interactionChannelLabel(channel))}</span><p>${escapeHTML(item.note)}</p><p class="tag">Recorded: ${escapeHTML(formatDate(item.created_at))}</p><div class="followup-actions"><button type="button" data-interaction-action="edit" data-id="${escapeHTML(item.id)}">Edit</button><button type="button" class="danger" data-interaction-action="delete" data-id="${escapeHTML(item.id)}">Delete</button></div></div>`;
+    if(!workspaceReadOnly&&editingInteractionId===item.id)return `<div class="interaction"><strong>${escapeHTML(customerName)}</strong><form class="form-box" data-interaction-edit-form="${escapeHTML(item.id)}"><label for="editInteractionChannel">Communication channel</label><select id="editInteractionChannel" name="channel"><option value="other" ${channel==="other"?"selected":""}>Other / Not specified</option><option value="whatsapp" ${channel==="whatsapp"?"selected":""}>WhatsApp</option><option value="phone" ${channel==="phone"?"selected":""}>Phone call</option><option value="email" ${channel==="email"?"selected":""}>Email</option><option value="sms" ${channel==="sms"?"selected":""}>SMS</option><option value="in_person" ${channel==="in_person"?"selected":""}>In person</option></select><label for="editInteractionNote">Edit interaction note</label><textarea id="editInteractionNote" name="note" required maxlength="2000">${escapeHTML(item.note)}</textarea><div class="followup-actions"><button type="submit" data-interaction-save="${escapeHTML(item.id)}">Save Changes</button><button type="button" class="secondary" data-interaction-action="cancel" data-id="${escapeHTML(item.id)}">Cancel</button></div></form><p class="tag">Channel: ${escapeHTML(interactionChannelLabel(channel))} · Recorded: ${escapeHTML(formatDate(item.created_at))}</p></div>`;
+    return `<div class="interaction"><strong>${escapeHTML(customerName)}</strong><span class="status">${escapeHTML(interactionChannelLabel(channel))}</span><p>${escapeHTML(item.note)}</p><p class="tag">Recorded: ${escapeHTML(formatDate(item.created_at))}</p>${workspaceReadOnly?"":`<div class="followup-actions"><button type="button" data-interaction-action="edit" data-id="${escapeHTML(item.id)}">Edit</button><button type="button" class="danger" data-interaction-action="delete" data-id="${escapeHTML(item.id)}">Delete</button></div>`}</div>`;
   }).join("");
 }
 function escapeHTML(value){return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]))}
@@ -1604,7 +1637,7 @@ function renderFollowUps(){
   const info=getInfo(f);
   const status=info.completed?"Completed":info.overdue?"Overdue":"Pending";
   const statusStyle=info.completed?"border-color:#547b5c;color:#bfe8c6;":info.overdue?"border-color:#9b5555;color:#ffbaba;":"border-color:#777;color:#ddd;";
-  return `<div class="followup"><strong>${escapeHTML(f.customers?.name||"Customer")}</strong><span class="status" style="${statusStyle}">${status}</span><p>${escapeHTML(f.note)}</p><p>Due: ${escapeHTML(formatDate(f.due_at))}</p><div class="followup-actions">${info.completed?"":`<button type="button" data-followup-action="complete" data-id="${escapeHTML(f.id)}">Mark completed</button>`}<button type="button" class="danger" data-followup-action="delete" data-id="${escapeHTML(f.id)}">Delete</button></div></div>`;
+  return `<div class="followup"><strong>${escapeHTML(f.customers?.name||"Customer")}</strong><span class="status" style="${statusStyle}">${status}</span><p>${escapeHTML(f.note)}</p><p>Due: ${escapeHTML(formatDate(f.due_at))}</p>${workspaceReadOnly?"":`<div class="followup-actions">${info.completed?"":`<button type="button" data-followup-action="complete" data-id="${escapeHTML(f.id)}">Mark completed</button>`}<button type="button" class="danger" data-followup-action="delete" data-id="${escapeHTML(f.id)}">Delete</button></div>`}</div>`;
  }).join("");
 }
 document.querySelector("#followups .section-heading").addEventListener("click",event=>{
@@ -1661,11 +1694,11 @@ function whatsappChatUrl(phone){
 function renderCustomerDetails(){
  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer){customerDetails.style.display="none";customerDetails.innerHTML="";return}customerDetails.style.display="block";
  if(editingCustomer)customerDetails.innerHTML=`<h2>Edit Customer</h2><p class="empty">Update this customer's information, then save your changes.</p><form id="editCustomerForm"><label for="editName">Customer name</label><input id="editName" name="name" required maxlength="150" value="${escapeHTML(customer.name)}"><label for="editPhone">Phone number</label><input id="editPhone" name="phone" type="tel" value="${escapeHTML(customer.phone||"")}"><label for="editEmail">Customer email</label><input id="editEmail" name="email" type="email" value="${escapeHTML(customer.email||"")}"><div class="detail-actions"><button id="updateCustomerBtn" type="submit">Save Changes</button><button type="button" class="secondary" data-action="cancel-edit">Cancel</button></div></form>`;
- else customerDetails.innerHTML=`<small class="tag">CUSTOMER DETAILS</small><h2 style="margin:8px 0 14px">${escapeHTML(customer.name)}</h2><div class="detail-line"><span class="detail-label">Phone number</span>${escapeHTML(customer.phone||"Not provided")}</div><div class="detail-line"><span class="detail-label">Email address</span>${escapeHTML(customer.email||"Not provided")}</div><div class="profile-contact-links">${customer.phone?`<a class="profile-contact-link" href="tel:${escapeHTML(customer.phone)}">Call customer</a><a class="profile-contact-link whatsapp-contact-link" href="${whatsappChatUrl(customer.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp customer</a>`:""}${customer.email?`<a class="profile-contact-link" href="mailto:${escapeHTML(customer.email)}">Send email</a>`:""}</div><p class="customer-since">Customer added: ${escapeHTML(customer.created_at?formatDate(customer.created_at):"Date unavailable")}</p><div class="detail-actions"><button type="button" data-action="schedule-followup">＋ Schedule Follow-up</button><button type="button" data-action="record-interaction">＋ Record Interaction</button><button type="button" data-action="edit">Edit Customer</button><button type="button" class="danger" data-action="delete">Delete Customer</button><button type="button" class="secondary" data-action="close-details">Close</button></div>${renderCustomerSummary(customer.id)}${renderCustomerTimeline(customer.id)}`
+ else customerDetails.innerHTML=`<small class="tag">CUSTOMER DETAILS</small><h2 style="margin:8px 0 14px">${escapeHTML(customer.name)}</h2><div class="detail-line"><span class="detail-label">Phone number</span>${escapeHTML(customer.phone||"Not provided")}</div><div class="detail-line"><span class="detail-label">Email address</span>${escapeHTML(customer.email||"Not provided")}</div><div class="profile-contact-links">${customer.phone?`<a class="profile-contact-link" href="tel:${escapeHTML(customer.phone)}">Call customer</a><a class="profile-contact-link whatsapp-contact-link" href="${whatsappChatUrl(customer.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp customer</a>`:""}${customer.email?`<a class="profile-contact-link" href="mailto:${escapeHTML(customer.email)}">Send email</a>`:""}</div><p class="customer-since">Customer added: ${escapeHTML(customer.created_at?formatDate(customer.created_at):"Date unavailable")}</p><div class="detail-actions">${workspaceReadOnly?"":'<button type="button" data-action="schedule-followup">＋ Schedule Follow-up</button><button type="button" data-action="record-interaction">＋ Record Interaction</button><button type="button" data-action="edit">Edit Customer</button><button type="button" class="danger" data-action="delete">Delete Customer</button>'}<button type="button" class="secondary" data-action="close-details">Close</button></div>${renderCustomerSummary(customer.id)}${renderCustomerTimeline(customer.id)}`
 }
 document.getElementById("customerList").addEventListener("click",event=>{const button=event.target.closest("[data-action='view']");if(!button)return;selectedCustomerId=button.dataset.id;editingCustomer=false;clearMessage(customerActionMessage);renderCustomerDetails()});
 customerDetails.addEventListener("click",async event=>{
- const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;
+ const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;if(workspaceReadOnly&&["edit","delete","schedule-followup","record-interaction"].includes(action))return;
  if(action==="edit"){editingCustomer=true;renderCustomerDetails()}else if(action==="cancel-edit"){editingCustomer=false;renderCustomerDetails()}else if(action==="close-details"){selectedCustomerId=null;editingCustomer=false;renderCustomerDetails()}else if(action==="schedule-followup"){showPage("followups",document.querySelectorAll("nav button")[4]);renderFollowupCustomerOptions();const select=document.getElementById("followupCustomer");if(select){select.value=selectedCustomerId;syncFollowupCustomerPicker()}}else if(action==="record-interaction"){showPage("interactions",document.querySelectorAll("nav button")[5]);renderInteractionCustomerOptions();const select=document.getElementById("interactionCustomer");if(select){select.value=selectedCustomerId;syncInteractionCustomerPicker()}}else if(action==="delete"){
  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;if(!await confirmVeloCRM({title:"Delete this customer?",message:"You are about to delete "+customer.name+". This action cannot be undone.",confirmText:"Delete customer"}))return;button.disabled=true;
  try{const {error}=await veloSupabase.from("customers").delete().eq("id",customer.id).eq("business_id",currentBusiness.id);if(error)throw error;selectedCustomerId=null;editingCustomer=false;await loadCustomers();await loadFollowUps();showMessage(customerActionMessage,"Customer deleted successfully.","success")}catch(error){showMessage(customerActionMessage,error.message||"Could not delete this customer.","error");button.disabled=false}
@@ -1676,11 +1709,11 @@ customerDetails.addEventListener("submit",async event=>{
  try{const {data,error}=await veloSupabase.from("customers").update(updatedCustomer).eq("id",customer.id).eq("business_id",currentBusiness.id).select("id,business_id,name,phone,email,created_at").single();if(error)throw error;customers=customers.map(c=>c.id===data.id?data:c);editingCustomer=false;renderCustomers();showMessage(customerActionMessage,"Customer details updated successfully.","success")}catch(error){showMessage(customerActionMessage,error.message||"Could not update this customer.","error");button.disabled=false;button.textContent="Save Changes"}
 });
 document.getElementById("customerForm").addEventListener("submit",async function(event){
- event.preventDefault();const message=document.getElementById("customerMessage"),button=document.getElementById("saveCustomerBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please sign out and log in again.","error");return}button.disabled=true;button.textContent="Saving...";
+ event.preventDefault();if(workspaceReadOnly){showMessage(document.getElementById("customerMessage"),"Your subscription has expired. Renew to add customers.","error");return}const message=document.getElementById("customerMessage"),button=document.getElementById("saveCustomerBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please sign out and log in again.","error");return}button.disabled=true;button.textContent="Saving...";
  try{const name=document.getElementById("name").value.trim(),phone=document.getElementById("phone").value.trim(),email=document.getElementById("email").value.trim();if(!name){showMessage(message,"Please enter the customer's name.","error");document.getElementById("name").focus();return}const normalizedPhone=phone.replace(/[^0-9+]/g,"").toLowerCase(),normalizedEmail=email.toLowerCase();const duplicate=customers.find(c=>(normalizedPhone&&String(c.phone||"").replace(/[^0-9+]/g,"").toLowerCase()===normalizedPhone)||(normalizedEmail&&String(c.email||"").trim().toLowerCase()===normalizedEmail));if(duplicate){const match=normalizedEmail&&String(duplicate.email||"").trim().toLowerCase()===normalizedEmail?"email address":"phone number";showMessage(message,"A customer record already uses this "+match+" ("+duplicate.name+"). Check the existing record before adding another.","error");return}const newCustomer={business_id:currentBusiness.id,name,phone:phone||null,email:email||null};const {data:savedCustomer,error}=await veloSupabase.from("customers").insert(newCustomer).select("id").single();if(error)throw error;this.reset();selectedCustomerId=savedCustomer.id;editingCustomer=false;await loadCustomers();showPage("customers",document.querySelectorAll("nav button")[2]);renderCustomerDetails();showMessage(customerActionMessage,"Customer saved successfully. Their profile is open below.","success");customerDetails.scrollIntoView({behavior:"smooth",block:"start"})}catch(error){showMessage(message,error.message||"Could not save this customer.","error")}finally{button.disabled=false;button.textContent="Save Customer"}
 });
 document.getElementById("interactionList").addEventListener("click",async event=>{
-  const button=event.target.closest("[data-interaction-action]");if(!button)return;
+  const button=event.target.closest("[data-interaction-action]");if(!button||workspaceReadOnly)return;
   const action=button.dataset.interactionAction,id=button.dataset.id,item=interactions.find(record=>record.id===id);if(!item)return;
   if(action==="cancel"){editingInteractionId=null;renderInteractions();return}
   if(action==="edit"){editingInteractionId=id;renderInteractions();return}
@@ -1692,7 +1725,7 @@ document.getElementById("interactionList").addEventListener("click",async event=
   }
 });
 document.getElementById("interactionList").addEventListener("submit",async event=>{
-  const form=event.target.closest("[data-interaction-edit-form]");if(!form)return;event.preventDefault();
+  const form=event.target.closest("[data-interaction-edit-form]");if(!form)return;event.preventDefault();if(workspaceReadOnly)return;
   const id=form.dataset.interactionEditForm,item=interactions.find(record=>record.id===id),button=form.querySelector('button[type="submit"]'),note=form.querySelector('textarea[name="note"]').value.trim(),channel=form.querySelector('select[name="channel"]').value;
   if(!item)return;if(!note){showMessage(document.getElementById("interactionMessage"),"Please enter an interaction note.","error");return}
   button.disabled=true;button.textContent="Saving...";
@@ -1700,7 +1733,7 @@ document.getElementById("interactionList").addEventListener("submit",async event
   catch(error){showMessage(document.getElementById("interactionMessage"),error.message||"Could not update this interaction.","error");button.disabled=false;button.textContent="Save Changes"}
 });
 document.getElementById("interactionForm").addEventListener("submit",async function(event){
-  event.preventDefault();const message=document.getElementById("interactionMessage"),button=document.getElementById("saveInteractionBtn");clearMessage(message);
+  event.preventDefault();if(workspaceReadOnly){showMessage(document.getElementById("interactionMessage"),"Your subscription has expired. Renew to record interactions.","error");return}const message=document.getElementById("interactionMessage"),button=document.getElementById("saveInteractionBtn");clearMessage(message);
   if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please log in again.","error");return}
   const customerId=document.getElementById("interactionCustomer").value,note=document.getElementById("interactionNote").value.trim(),channel=document.getElementById("interactionChannel").value||"other";
   if(!customerId||!customers.some(c=>c.id===customerId)){showMessage(message,"Please choose one of your saved customers.","error");return}
@@ -1711,7 +1744,7 @@ document.getElementById("interactionForm").addEventListener("submit",async funct
   finally{button.disabled=customers.length===0;button.textContent="Save Interaction"}
 });
 document.getElementById("followupForm").addEventListener("submit",async function(event){
- event.preventDefault();const message=document.getElementById("followupMessage"),button=document.getElementById("saveFollowupBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please log in again.","error");return}
+ event.preventDefault();if(workspaceReadOnly){showMessage(document.getElementById("followupMessage"),"Your subscription has expired. Renew to schedule follow-ups.","error");return}const message=document.getElementById("followupMessage"),button=document.getElementById("saveFollowupBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please log in again.","error");return}
  const customerId=document.getElementById("followupCustomer").value,note=document.getElementById("followupNote").value.trim(),dueValue=document.getElementById("followupDue").value;
  if(!customerId||!customers.some(c=>c.id===customerId)){showMessage(message,"Please choose one of your saved customers.","error");return}if(!note||!dueValue){showMessage(message,"Please enter a reminder and choose its date and time.","error");return}
  const dueDate=new Date(dueValue);if(Number.isNaN(dueDate.getTime())){showMessage(message,"Please choose a valid date and time.","error");return}
@@ -1719,7 +1752,7 @@ document.getElementById("followupForm").addEventListener("submit",async function
  try{const {error}=await veloSupabase.from("follow_ups").insert({customer_id:customerId,note,due_at:dueDate.toISOString(),status:"pending"});if(error)throw error;this.reset();await loadFollowUps();showMessage(message,"Follow-up saved successfully.","success")}catch(error){showMessage(message,error.message||"Could not save this follow-up.","error")}finally{button.disabled=customers.length===0;button.textContent="Save Follow-up"}
 });
 document.getElementById("followupList").addEventListener("click",async event=>{
- const button=event.target.closest("[data-followup-action]");if(!button)return;const action=button.dataset.followupAction,followup=followUps.find(f=>f.id===button.dataset.id);if(!followup)return;if(action==="delete"&&!await confirmVeloCRM({title:"Delete this follow-up?",message:"This follow-up reminder will be permanently deleted. This action cannot be undone.",confirmText:"Delete reminder"}))return;button.disabled=true;
+ const button=event.target.closest("[data-followup-action]");if(!button||workspaceReadOnly)return;const action=button.dataset.followupAction,followup=followUps.find(f=>f.id===button.dataset.id);if(!followup)return;if(action==="delete"&&!await confirmVeloCRM({title:"Delete this follow-up?",message:"This follow-up reminder will be permanently deleted. This action cannot be undone.",confirmText:"Delete reminder"}))return;button.disabled=true;
  try{let request;if(action==="complete")request=await veloSupabase.from("follow_ups").update({status:"completed"}).eq("id",followup.id).eq("customer_id",followup.customer_id);else if(action==="delete")request=await veloSupabase.from("follow_ups").delete().eq("id",followup.id).eq("customer_id",followup.customer_id);else return;if(request.error)throw request.error;await loadFollowUps();showMessage(document.getElementById("followupMessage"),action==="complete"?"Follow-up marked as completed.":"Follow-up deleted.","success")}catch(error){showMessage(document.getElementById("followupMessage"),error.message||"Could not update this follow-up.","error");button.disabled=false}
 });
 async function loadNotificationPreferences(){
@@ -1742,10 +1775,10 @@ async function loadNotificationPreferences(){
   document.getElementById("atDueEnabled").checked=data.at_due_enabled!==false;
   document.getElementById("overdueEnabled").checked=data.overdue_enabled!==false;
  }catch(error){showMessage(message,error.message||"Could not load notification preferences.","error")}
- finally{form.querySelectorAll("input,select,button").forEach(control=>control.disabled=false);}
+ finally{form.querySelectorAll("input,select,button").forEach(control=>control.disabled=workspaceReadOnly);}
 }
 document.getElementById("notificationPreferencesForm").addEventListener("submit",async function(event){
- event.preventDefault();
+ event.preventDefault();if(workspaceReadOnly){showMessage(document.getElementById("notificationPreferencesMessage"),"Your subscription has expired. Renew to change workspace settings.","error");return}
  const message=document.getElementById("notificationPreferencesMessage"),button=document.getElementById("saveNotificationPreferencesBtn");
  if(!currentUser){showMessage(message,"Please log in to save notification preferences.","error");return}
  const preferences={email_enabled:document.getElementById("emailRemindersEnabled").checked,minutes_before_due:Number(document.getElementById("minutesBeforeDue").value),at_due_enabled:document.getElementById("atDueEnabled").checked,overdue_enabled:document.getElementById("overdueEnabled").checked};
@@ -1759,14 +1792,15 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
  finally{button.disabled=false;button.textContent="Save Preferences"}
 });
 function showPage(id,button){
+ if(id==="addCustomer"&&workspaceReadOnly){id="billing";button=document.querySelector('nav button[onclick*="showPage(\'billing"]');const notice=document.getElementById("paymentHistoryMessage");if(notice)showMessage(notice,"Your subscription has expired. Choose a plan above to restore full access.","error")}
  document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(navButton=>navButton.classList.remove("active"));if(button)button.classList.add("active");
  if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}
 }
 document.getElementById("signOutBtn").addEventListener("click",async function(){
- this.disabled=true;const {error}=await veloSupabase.auth.signOut();this.disabled=false;if(error){alert("Could not sign out: "+error.message);return}currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")
+ this.disabled=true;const {error}=await veloSupabase.auth.signOut();this.disabled=false;if(error){alert("Could not sign out: "+error.message);return}currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")
 });
 async function startApp(){const {data,error}=await veloSupabase.auth.getSession();if(error){showMessage(authMessage,"We couldn't check your sign-in session. Refresh the page and try again.","error");return}if(data.session?.user&&!recoveryMode)await openWorkspace(data.session.user)}
-veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
+veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
 startApp();
 </script>
 <script>
