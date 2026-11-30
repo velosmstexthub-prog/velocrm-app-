@@ -159,6 +159,20 @@ footer{padding:25px;text-align:center;border-top:1px solid #292929;color:#777;fo
 .timeline-item p{font-size:13px;color:#bbb;margin:5px 0;overflow-wrap:anywhere}
 .timeline-item .tag{font-size:11px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}main{padding-top:40px}}
+
+/* Getting Started onboarding guide */
+.getting-started-wrap{max-width:780px;margin:18px auto 0}
+.getting-started-intro{padding:18px;margin-bottom:14px;border:1px solid #454545;border-radius:11px;background:linear-gradient(145deg,#1b1b1b,#101010)}
+.getting-started-intro strong{display:block;color:#eee;font-size:15px;margin-bottom:7px}
+.getting-started-intro p,.getting-started-step p,.getting-started-footer p{color:#999;font-size:13px;line-height:1.65;margin:0}
+.getting-started-step{display:grid;grid-template-columns:42px 1fr;gap:14px;padding:18px 4px;border-bottom:1px solid #303030}
+.getting-started-number{font-size:17px;font-weight:700;color:#aaa;letter-spacing:1px}
+.getting-started-step h2,.getting-started-footer h2{font-size:16px;margin:0 0 7px;color:#eee}
+.getting-started-step button{margin-top:12px;min-height:40px}
+.getting-started-footer{padding:20px 4px}
+.getting-started-footer button{margin-top:13px}
+@media(max-width:520px){.getting-started-intro{padding:15px}.getting-started-step{grid-template-columns:32px 1fr;gap:10px;padding:16px 2px}}
+
 /* Add Customer form refinement */
 .add-customer-layout{max-width:680px;margin-top:20px}
 .add-customer-intro{padding:16px 18px;margin-bottom:16px;border:1px solid #353535;border-radius:10px;background:linear-gradient(145deg,#191919,#101010)}
@@ -676,20 +690,6 @@ footer{padding:25px;text-align:center;border-top:1px solid #292929;color:#777;fo
 #interactions .interaction-customer-option.is-selected,#followups .interaction-customer-option.is-selected{justify-content:space-between;border-color:#d0d0d0;background:#303030;color:#fff}
 
 
-/* Getting Started guide */
-.getting-started-hero{padding:19px 20px;margin:0 0 16px;border:1px solid #484848;border-radius:11px;background:linear-gradient(135deg,#202020,#111)}
-.getting-started-hero strong{display:block;font-size:16px;color:#eee;margin-bottom:5px}
-.getting-started-hero p,.getting-started-card p,.getting-started-help p{color:#999;font-size:13px;line-height:1.65}
-.getting-started-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.getting-started-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:18px;border:1px solid #383838;border-radius:11px;background:linear-gradient(145deg,#191919,#101010)}
-.getting-started-card>span{color:#aaa;font-size:10px;font-weight:700;letter-spacing:1.8px;margin-bottom:11px}
-.getting-started-card h2{font-size:16px;margin-bottom:7px}
-.getting-started-card p{flex:1;margin-bottom:15px}
-.getting-started-card button{min-height:42px}
-.getting-started-help{margin-top:14px}
-.getting-started-help h2{font-size:17px;margin-bottom:6px}
-.getting-started-help p{margin-bottom:13px}
-@media(max-width:560px){.getting-started-grid{grid-template-columns:1fr}.getting-started-card{padding:16px}}
 /* About page: product story and VeloAxis ecosystem */
 .about-hero{position:relative;overflow:hidden;padding:28px 24px;margin-bottom:30px;border:1px solid #454545;border-radius:15px;background:radial-gradient(circle at 88% 15%,rgba(220,220,220,.13),transparent 32%),linear-gradient(135deg,#202020,#101010 76%)}
 .about-eyebrow,.about-section-heading small,.about-mission-card>small,.about-ecosystem small{color:#c7c7c7;font-size:10px;font-weight:700;letter-spacing:2.2px}
@@ -854,8 +854,8 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   </section>
   <div class="dashboard-actions" aria-label="Quick actions">
     <button class="dashboard-action primary" type="button" onclick="showPage('addCustomer',null)">＋ Add customer</button>
-    <button class="dashboard-action" type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[3])">＋ Schedule follow-up</button>
-    <button class="dashboard-action" type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[4])">＋ Record interaction</button>
+    <button class="dashboard-action" type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">＋ Schedule follow-up</button>
+    <button class="dashboard-action" type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">＋ Record interaction</button>
   </div>
   <div class="dashboard-section-label">BUSINESS OVERVIEW</div>
   <div class="dashboard-stats">
@@ -865,47 +865,24 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   </div>
   <div class="dashboard-content-grid">
     <section class="dashboard-card">
-      <div class="section-heading"><h2>Recent customers</h2><button type="button" class="secondary" onclick="showPage('customers',document.querySelectorAll('nav button')[1])">View all</button></div>
+      <div class="section-heading"><h2>Recent customers</h2><button type="button" class="secondary" onclick="showPage('customers',document.querySelectorAll('nav button')[2])">View all</button></div>
       <div id="recentCustomers"><p class="empty">Your customer records will appear here.</p></div>
     </section>
     <section class="dashboard-card">
-      <div class="section-heading"><h2>Upcoming follow-ups</h2><button type="button" class="secondary" onclick="showPage('followups',document.querySelectorAll('nav button')[3])">View all</button></div>
+      <div class="section-heading"><h2>Upcoming follow-ups</h2><button type="button" class="secondary" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">View all</button></div>
       <div id="upcomingFollowups"><p class="empty">Your upcoming reminders will appear here.</p></div>
     </section>
   </div>
 </section>
 <section id="gettingStarted" class="page">
   <div class="welcome"><small>YOUR FIRST STEPS</small><h1>Getting Started with VeloCRM</h1><p>A simple guide to setting up your workspace and building stronger customer relationships.</p></div>
-  <div class="getting-started-hero">
-    <strong>Start with the customer. Build from there.</strong>
-    <p>VeloCRM brings your customer records, conversations and follow-up reminders together. You can complete these steps at your own pace.</p>
-  </div>
-  <div class="getting-started-grid">
-    <article class="getting-started-card">
-      <span>01</span><h2>Add your first customer</h2>
-      <p>Save a customer's name and, when available, their phone number or email address. You can update the record later.</p>
-      <button type="button" onclick="showPage('addCustomer',null)">Add a customer</button>
-    </article>
-    <article class="getting-started-card">
-      <span>02</span><h2>Record a conversation</h2>
-      <p>After a call, WhatsApp chat, email or in-person discussion, save a short note so you can remember what happened.</p>
-      <button type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">Record interaction</button>
-    </article>
-    <article class="getting-started-card">
-      <span>03</span><h2>Schedule your next follow-up</h2>
-      <p>Choose a saved customer, write what you need to do and set a date and time for the reminder.</p>
-      <button type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">Schedule follow-up</button>
-    </article>
-    <article class="getting-started-card">
-      <span>04</span><h2>Choose your reminder preferences</h2>
-      <p>Visit Notifications to choose whether to receive email reminders and when they should be sent. Android push notifications are not available yet.</p>
-      <button type="button" onclick="showPage('notifications',document.querySelectorAll('nav button')[6])">Notification settings</button>
-    </article>
-  </div>
-  <div class="panel getting-started-help">
-    <h2>Keep your workspace organised</h2>
-    <p>Use Customers to search and review records, Follow-ups to track what is due, Interactions to review conversations, and Billing &amp; Payments to view your subscription and verified Paystack payment records.</p>
-    <button type="button" class="secondary" onclick="showPage('about',document.querySelectorAll('nav button')[8])">Learn about VeloCRM</button>
+  <div class="getting-started-wrap">
+    <div class="getting-started-intro"><strong>Start with the customer. Build from there.</strong><p>VeloCRM brings your customer records, conversations and follow-up reminders together. You can complete these steps at your own pace.</p></div>
+    <div class="getting-started-step"><span class="getting-started-number">01</span><div><h2>Add your first customer</h2><p>Save a customer's name and, when available, their phone number or email address. You can update the record later.</p><button type="button" onclick="showPage('addCustomer',null)">Add a customer</button></div></div>
+    <div class="getting-started-step"><span class="getting-started-number">02</span><div><h2>Record a conversation</h2><p>After a call, WhatsApp chat, email or in-person discussion, save a short note so you can remember what happened.</p><button type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">Record interaction</button></div></div>
+    <div class="getting-started-step"><span class="getting-started-number">03</span><div><h2>Schedule your next follow-up</h2><p>Choose a saved customer, write what you need to do and set a date and time for the reminder.</p><button type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">Schedule follow-up</button></div></div>
+    <div class="getting-started-step"><span class="getting-started-number">04</span><div><h2>Choose your reminder preferences</h2><p>Visit Notifications to choose whether to receive email reminders and when they should be sent. Android push notifications are not available yet.</p><button type="button" onclick="showPage('notifications',document.querySelectorAll('nav button')[6])">Notification settings</button></div></div>
+    <div class="getting-started-footer"><h2>Keep your workspace organised</h2><p>Use Customers to search and review records, Follow-ups to track what is due, Interactions to review conversations, and Billing &amp; Payments to view your subscription and verified Paystack payment records.</p><button type="button" class="secondary" onclick="showPage('about',document.querySelectorAll('nav button')[8])">Learn about VeloCRM</button></div>
   </div>
 </section>
 <section id="billing" class="page">
@@ -966,7 +943,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
           <div class="customer-field"><label for="phone">Phone number <span>Optional</span></label><input id="phone" name="phone" type="tel" maxlength="40" autocomplete="tel" inputmode="tel" placeholder="e.g. 08012345678"><small>Include the country code when useful, for example +234.</small></div>
           <div class="customer-field"><label for="email">Email address <span>Optional</span></label><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="e.g. alex@example.com"><small>We'll use this address for quick email access from the customer profile.</small></div>
         </div>
-        <div class="customer-form-actions"><button id="saveCustomerBtn" type="submit">Save Customer</button><button type="button" class="secondary" onclick="showPage('customers',document.querySelectorAll('nav button')[1])">Cancel</button></div>
+        <div class="customer-form-actions"><button id="saveCustomerBtn" type="submit">Save Customer</button><button type="button" class="secondary" onclick="showPage('customers',document.querySelectorAll('nav button')[2])">Cancel</button></div>
       </form>
       <div id="customerMessage" class="notice" style="display:none" role="status" aria-live="polite"></div>
     </div>
@@ -1028,7 +1005,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   <div class="welcome"><small>WORKSPACE SETTINGS</small><h1>Notification Preferences</h1><p>Choose how and when VeloCRM should remind you about customer follow-ups.</p></div>
   <div class="panel notification-panel">
     <h2>Email reminders</h2>
-    <p class="empty">Choose whether to receive follow-up reminder emails at the email address on your VeloCRM account. Set your preferred reminder timing below. Android push notifications are not available yet.</p>
+    <p class="empty">Turn this on if you want VeloCRM to send follow-up reminder emails to the email address on your account. Choose when reminders should be sent and save your preferences.</p>
     <form id="notificationPreferencesForm" class="form-box notification-form">
       <label class="notification-toggle" for="emailRemindersEnabled"><span><strong>Enable email reminders</strong><small>I agree to receive follow-up reminder emails from VeloCRM.</small></span><input id="emailRemindersEnabled" type="checkbox"></label>
       <label for="minutesBeforeDue">Reminder before a follow-up is due</label>
@@ -1149,7 +1126,7 @@ document.getElementById("forgotPasswordForm").addEventListener("submit",async fu
 document.getElementById("newPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const password=document.getElementById("newPassword").value,confirmation=document.getElementById("confirmNewPassword").value,button=document.getElementById("saveNewPasswordBtn");if(password.length<12){showMessage(authMessage,"Your new password must contain at least 12 characters.","error");return}if(password!==confirmation){showMessage(authMessage,"The passwords do not match. Please check them and try again.","error");return}button.disabled=true;button.textContent="Saving...";try{const {error}=await veloSupabase.auth.updateUser({password});if(error)throw error;await veloSupabase.auth.signOut();recoveryMode=false;setAuthMode("login");showMessage(authMessage,"Your password has been updated. Please log in with your new password.","success");document.getElementById("newPasswordForm").reset()}catch(error){showMessage(authMessage,error.message||"We couldn't update your password. Please request a new reset link.","error")}finally{button.disabled=false;button.textContent="Save new password"}});
 async function openWorkspace(user){
  currentUser=user;currentSubscription=null;clearMessage(authMessage);authScreen.style.display="none";appShell.style.display="block";document.getElementById("signOutBtn").style.display="inline-block";
- try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[1]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+ try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[2]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
 }
 const VELOCRM_PLAN_LABELS={basic:"Basic",growth:"Growth",business:"Business"};
 async function startPaystackCheckout(plan){
@@ -1602,7 +1579,7 @@ function renderFollowUps(){
  document.getElementById("followupCount").textContent=pending.length;
  document.getElementById("upcomingFollowups").innerHTML=upcoming.length
   ?upcoming.slice(0,3).map(f=>`<div class="followup"><strong>${escapeHTML(f.customers?.name||"Customer")}</strong><p>${escapeHTML(f.note)}</p><p>Due: ${escapeHTML(formatDate(f.due_at))}</p></div>`).join("")
-  :'<div><p class="empty">No upcoming reminders. Schedule a follow-up when a customer needs your attention.</p><button type="button" class="empty-action" onclick="showPage(\'followups\',document.querySelectorAll(\'nav button\')[3])">Schedule a follow-up</button></div>';
+  :'<div><p class="empty">No upcoming reminders. Schedule a follow-up when a customer needs your attention.</p><button type="button" class="empty-action" onclick="showPage(\'followups\',document.querySelectorAll(\'nav button\')[4])">Schedule a follow-up</button></div>';
  const activeFilter=heading.dataset.filter||"all";
  const filters=[
   {id:"all",label:"All",count:followUps.length},
@@ -1689,7 +1666,7 @@ function renderCustomerDetails(){
 document.getElementById("customerList").addEventListener("click",event=>{const button=event.target.closest("[data-action='view']");if(!button)return;selectedCustomerId=button.dataset.id;editingCustomer=false;clearMessage(customerActionMessage);renderCustomerDetails()});
 customerDetails.addEventListener("click",async event=>{
  const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;
- if(action==="edit"){editingCustomer=true;renderCustomerDetails()}else if(action==="cancel-edit"){editingCustomer=false;renderCustomerDetails()}else if(action==="close-details"){selectedCustomerId=null;editingCustomer=false;renderCustomerDetails()}else if(action==="schedule-followup"){showPage("followups",document.querySelectorAll("nav button")[3]);renderFollowupCustomerOptions();const select=document.getElementById("followupCustomer");if(select){select.value=selectedCustomerId;syncFollowupCustomerPicker()}}else if(action==="record-interaction"){showPage("interactions",document.querySelectorAll("nav button")[4]);renderInteractionCustomerOptions();const select=document.getElementById("interactionCustomer");if(select){select.value=selectedCustomerId;syncInteractionCustomerPicker()}}else if(action==="delete"){
+ if(action==="edit"){editingCustomer=true;renderCustomerDetails()}else if(action==="cancel-edit"){editingCustomer=false;renderCustomerDetails()}else if(action==="close-details"){selectedCustomerId=null;editingCustomer=false;renderCustomerDetails()}else if(action==="schedule-followup"){showPage("followups",document.querySelectorAll("nav button")[4]);renderFollowupCustomerOptions();const select=document.getElementById("followupCustomer");if(select){select.value=selectedCustomerId;syncFollowupCustomerPicker()}}else if(action==="record-interaction"){showPage("interactions",document.querySelectorAll("nav button")[5]);renderInteractionCustomerOptions();const select=document.getElementById("interactionCustomer");if(select){select.value=selectedCustomerId;syncInteractionCustomerPicker()}}else if(action==="delete"){
  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;if(!await confirmVeloCRM({title:"Delete this customer?",message:"You are about to delete "+customer.name+". This action cannot be undone.",confirmText:"Delete customer"}))return;button.disabled=true;
  try{const {error}=await veloSupabase.from("customers").delete().eq("id",customer.id).eq("business_id",currentBusiness.id);if(error)throw error;selectedCustomerId=null;editingCustomer=false;await loadCustomers();await loadFollowUps();showMessage(customerActionMessage,"Customer deleted successfully.","success")}catch(error){showMessage(customerActionMessage,error.message||"Could not delete this customer.","error");button.disabled=false}
  }});
@@ -1700,7 +1677,7 @@ customerDetails.addEventListener("submit",async event=>{
 });
 document.getElementById("customerForm").addEventListener("submit",async function(event){
  event.preventDefault();const message=document.getElementById("customerMessage"),button=document.getElementById("saveCustomerBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please sign out and log in again.","error");return}button.disabled=true;button.textContent="Saving...";
- try{const name=document.getElementById("name").value.trim(),phone=document.getElementById("phone").value.trim(),email=document.getElementById("email").value.trim();if(!name){showMessage(message,"Please enter the customer's name.","error");document.getElementById("name").focus();return}const normalizedPhone=phone.replace(/[^0-9+]/g,"").toLowerCase(),normalizedEmail=email.toLowerCase();const duplicate=customers.find(c=>(normalizedPhone&&String(c.phone||"").replace(/[^0-9+]/g,"").toLowerCase()===normalizedPhone)||(normalizedEmail&&String(c.email||"").trim().toLowerCase()===normalizedEmail));if(duplicate){const match=normalizedEmail&&String(duplicate.email||"").trim().toLowerCase()===normalizedEmail?"email address":"phone number";showMessage(message,"A customer record already uses this "+match+" ("+duplicate.name+"). Check the existing record before adding another.","error");return}const newCustomer={business_id:currentBusiness.id,name,phone:phone||null,email:email||null};const {error}=await veloSupabase.from("customers").insert(newCustomer);if(error)throw error;this.reset();selectedCustomerId=null;editingCustomer=false;await loadCustomers();clearMessage(message);showPage("customers",document.querySelectorAll("nav button")[1])}catch(error){showMessage(message,error.message||"Could not save this customer.","error")}finally{button.disabled=false;button.textContent="Save Customer"}
+ try{const name=document.getElementById("name").value.trim(),phone=document.getElementById("phone").value.trim(),email=document.getElementById("email").value.trim();if(!name){showMessage(message,"Please enter the customer's name.","error");document.getElementById("name").focus();return}const normalizedPhone=phone.replace(/[^0-9+]/g,"").toLowerCase(),normalizedEmail=email.toLowerCase();const duplicate=customers.find(c=>(normalizedPhone&&String(c.phone||"").replace(/[^0-9+]/g,"").toLowerCase()===normalizedPhone)||(normalizedEmail&&String(c.email||"").trim().toLowerCase()===normalizedEmail));if(duplicate){const match=normalizedEmail&&String(duplicate.email||"").trim().toLowerCase()===normalizedEmail?"email address":"phone number";showMessage(message,"A customer record already uses this "+match+" ("+duplicate.name+"). Check the existing record before adding another.","error");return}const newCustomer={business_id:currentBusiness.id,name,phone:phone||null,email:email||null};const {data:savedCustomer,error}=await veloSupabase.from("customers").insert(newCustomer).select("id").single();if(error)throw error;this.reset();selectedCustomerId=savedCustomer.id;editingCustomer=false;await loadCustomers();showPage("customers",document.querySelectorAll("nav button")[2]);renderCustomerDetails();showMessage(customerActionMessage,"Customer saved successfully. Their profile is open below.","success");customerDetails.scrollIntoView({behavior:"smooth",block:"start"})}catch(error){showMessage(message,error.message||"Could not save this customer.","error")}finally{button.disabled=false;button.textContent="Save Customer"}
 });
 document.getElementById("interactionList").addEventListener("click",async event=>{
   const button=event.target.closest("[data-interaction-action]");if(!button)return;
@@ -1777,7 +1754,7 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
  try{
   const {error}=await veloSupabase.from("notification_preferences").update(preferences).eq("user_id",currentUser.id);
   if(error)throw error;
-  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled in your settings. Check your account email and reminder schedule.":"Preferences saved. Email reminders remain off.","success");
+  showMessage(message,preferences.email_enabled?"Preferences saved. Email reminders are enabled according to your selected settings.":"Preferences saved. Email reminders remain off.","success");
  }catch(error){showMessage(message,error.message||"Could not save notification preferences.","error")}
  finally{button.disabled=false;button.textContent="Save Preferences"}
 });
