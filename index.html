@@ -1132,7 +1132,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 <section id="account" class="page">
   <div class="welcome"><small>PERSONAL SETTINGS</small><h1>Account Settings</h1><p>Manage your VeloCRM sign-in and account preferences.</p></div>
   <div class="account-setting-card"><h2>Signed-in account</h2><p id="accountEmailDisplay">Your account email will appear here after sign-in.</p><p>For your security, keep your sign-in details private and use a strong password.</p></div>
-  <div class="account-setting-card"><h2>Delete account</h2><p>If you no longer want to use VeloCRM, you can submit an account deletion request. We will verify ownership and explain how workspace data and legally required payment records are handled before permanent deletion.</p><button type="button" class="va-danger-button" id="openDeleteRequestBtn">Request account deletion</button></div>
+  <div class="account-setting-card"><h2>Delete account</h2><p>If you no longer want to use VeloCRM, submit a formal deletion request. The request is securely recorded against your signed-in account. VeloAxis will verify ownership and review business data and payment-record retention before permanent deletion.</p><p id="deletionRequestStatus" class="notice" style="display:none" role="status" aria-live="polite"></p><button type="button" class="va-danger-button" id="openDeleteRequestBtn">Request account deletion</button></div>
   <p class="empty">Need help? Contact <a href="mailto:velosmstexthub@gmail.com">VeloAxis Support</a>.</p>
 </section>
 </main>
@@ -1151,6 +1151,23 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
     </div>
   </section>
 </div>
+<div id="signOutDialog" class="va-dialog-backdrop" role="presentation" aria-hidden="true">
+ <section class="va-dialog" role="dialog" aria-modal="true" aria-labelledby="signOutDialogTitle" aria-describedby="signOutDialogText">
+  <div class="va-dialog-mark">VELOCRM ACCOUNT</div><h2 id="signOutDialogTitle">Do you want to sign out?</h2>
+  <p id="signOutDialogText">You can sign back in whenever you're ready. Your saved business records will remain in your workspace.</p>
+  <div class="va-dialog-error" id="signOutDialogError" role="alert"></div>
+  <div class="va-dialog-actions"><button type="button" class="secondary" id="cancelSignOutBtn">No, stay logged in</button><button type="button" id="confirmSignOutBtn">Yes, sign out</button></div>
+ </section>
+</div>
+<div id="deleteRequestDialog" class="va-dialog-backdrop" role="presentation" aria-hidden="true">
+ <section class="va-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteRequestTitle">
+  <div class="va-dialog-mark">ACCOUNT DELETION</div><h2 id="deleteRequestTitle">Request account deletion?</h2>
+  <p>This starts a deletion request; it does not instantly erase your account. VeloAxis Support will verify that you own the account, explain the handling of business data and any payment records that must be retained, and guide you through the next steps.</p>
+  <div class="va-dialog-error" id="deleteRequestError" role="alert"></div>
+  <div class="va-dialog-actions"><button type="button" class="secondary" id="cancelDeleteRequestBtn">Cancel</button><button type="button" class="va-danger-button" id="confirmDeleteRequestBtn">Submit deletion request</button></div>
+ </section>
+</div>
+
 
 <script>
 const VELO_SUPABASE_URL = "https://fvfmtdvzmcrojhdckvhe.supabase.co";
@@ -1297,22 +1314,6 @@ function downloadPaymentReceipt(id){
  const date=tx.paid_at?new Date(tx.paid_at).toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"}):"Not available";
  const amount=formatNairaFromKobo(tx.amount_kobo),plan=String(tx.plan||"").toUpperCase(),business=currentBusiness?.name||"VeloCRM customer";
  const receipt=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VeloCRM Payment Receipt</title><style>body{font-family:Arial,sans-serif;background:#f4f4f4;color:#171717;margin:0;padding:24px}.receipt{max-width:620px;margin:24px auto;background:#fff;padding:32px;border:1px solid #ddd;border-radius:12px}.brand{font-size:12px;letter-spacing:3px;color:#666}.amount{font-size:30px;font-weight:700;margin:20px 0}.row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #eee}.row span:first-child{color:#666}.status{color:#176b35;font-weight:700}.foot{margin-top:24px;color:#777;font-size:12px;line-height:1.6}@media print{body{background:#fff;padding:0}.receipt{border:0;margin:0}}</style></head><body><main class="receipt"><div class="brand">VELOAXIS · VELOCRM</div><h1>Payment receipt</h1><p>Thank you for choosing VeloCRM.</p><div class="amount">${escapeReceipt(amount)}</div><div class="row"><span>Business</span><strong>${escapeReceipt(business)}</strong></div><div class="row"><span>Plan</span><strong>${escapeReceipt(plan)}</strong></div><div class="row"><span>Payment date</span><strong>${escapeReceipt(date)}</strong></div><div class="row"><span>Payment provider</span><strong>Paystack</strong></div><div class="row"><span>Transaction reference</span><strong>${escapeReceipt(tx.provider_reference)}</strong></div><div class="row"><span>Status</span><strong class="status">${escapeReceipt(String(tx.status||"success").toUpperCase())}</strong></div><p class="foot">This receipt was generated from a verified VeloCRM payment record. It is not a tax invoice. For assistance, contact velosmstexthub@gmail.com.</p><button onclick="window.print()">Print / Save as PDF</button></main>
-<div id="signOutDialog" class="va-dialog-backdrop" role="presentation" aria-hidden="true">
- <section class="va-dialog" role="dialog" aria-modal="true" aria-labelledby="signOutDialogTitle" aria-describedby="signOutDialogText">
-  <div class="va-dialog-mark">VELOCRM ACCOUNT</div><h2 id="signOutDialogTitle">Do you want to sign out?</h2>
-  <p id="signOutDialogText">You can sign back in whenever you're ready. Your saved business records will remain in your workspace.</p>
-  <div class="va-dialog-error" id="signOutDialogError" role="alert"></div>
-  <div class="va-dialog-actions"><button type="button" class="secondary" id="cancelSignOutBtn">No, stay logged in</button><button type="button" id="confirmSignOutBtn">Yes, sign out</button></div>
- </section>
-</div>
-<div id="deleteRequestDialog" class="va-dialog-backdrop" role="presentation" aria-hidden="true">
- <section class="va-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteRequestTitle">
-  <div class="va-dialog-mark">ACCOUNT DELETION</div><h2 id="deleteRequestTitle">Request account deletion?</h2>
-  <p>This starts a deletion request; it does not instantly erase your account. VeloAxis Support will verify that you own the account, explain the handling of business data and any payment records that must be retained, and guide you through the next steps.</p>
-  <div class="va-dialog-actions"><button type="button" class="secondary" id="cancelDeleteRequestBtn">Cancel</button><button type="button" class="va-danger-button" id="confirmDeleteRequestBtn">Continue by email</button></div>
- </section>
-</div>
-
 </body></html>`;
  const blob=new Blob([receipt],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="VeloCRM-Receipt-"+(tx.provider_reference||"payment")+".html";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
@@ -1855,7 +1856,7 @@ document.getElementById("notificationPreferencesForm").addEventListener("submit"
 function showPage(id,button){
  if(id==="addCustomer"&&workspaceReadOnly){id="billing";button=document.querySelector('nav button[onclick*="showPage(\'billing"]');const notice=document.getElementById("paymentHistoryMessage");if(notice)showMessage(notice,"Your subscription has expired. Choose a plan above to restore full access.","error")}
  document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(navButton=>navButton.classList.remove("active"));if(button)button.classList.add("active");
- if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable")}
+ if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable");loadAccountDeletionRequest()}
 }
 const signOutDialog=document.getElementById("signOutDialog");
 const deleteRequestDialog=document.getElementById("deleteRequestDialog");
@@ -1871,11 +1872,28 @@ document.getElementById("confirmSignOutBtn").addEventListener("click",async func
 });
 document.getElementById("openDeleteRequestBtn").addEventListener("click",()=>openAccountDialog(deleteRequestDialog));
 document.getElementById("cancelDeleteRequestBtn").addEventListener("click",()=>closeAccountDialog(deleteRequestDialog));
-document.getElementById("confirmDeleteRequestBtn").addEventListener("click",function(){
- if(!currentUser?.email){return}
- const subject=encodeURIComponent("VeloCRM account deletion request");
- const body=encodeURIComponent("Hello VeloAxis Support,\n\nI am requesting deletion of my VeloCRM account.\nAccount email: "+currentUser.email+"\nBusiness workspace: "+(currentBusiness?.name||"Not displayed")+"\n\nPlease explain the ownership verification steps and how my workspace data and legally required payment records will be handled.\n\nThank you.");
- closeAccountDialog(deleteRequestDialog);window.location.href="mailto:velosmstexthub@gmail.com?subject="+subject+"&body="+body;
+async function loadAccountDeletionRequest(){
+ const statusNode=document.getElementById("deletionRequestStatus");if(!statusNode||!currentUser)return;
+ statusNode.style.display="none";statusNode.textContent="";
+ try{
+  const {data,error}=await veloSupabase.from("account_deletion_requests").select("id,status,requested_at").eq("user_id",currentUser.id).in("status",["pending","under_review"]).order("requested_at",{ascending:false}).limit(1).maybeSingle();
+  if(error)throw error;
+  if(data){statusNode.textContent="Your deletion request is recorded and is currently "+(data.status==="under_review"?"under review":"pending review")+". Reference: "+data.id;statusNode.style.display="block";statusNode.className="notice success"}
+ }catch(error){statusNode.textContent="We couldn't load your deletion-request status. Please refresh this page.";statusNode.style.display="block";statusNode.className="notice error"}
+}
+document.getElementById("confirmDeleteRequestBtn").addEventListener("click",async function(){
+ const button=this,errorBox=document.getElementById("deleteRequestError"),statusNode=document.getElementById("deletionRequestStatus");
+ if(!currentUser?.id||!currentUser?.email||!currentBusiness?.id){errorBox.textContent="Please sign in again before submitting this request.";errorBox.style.display="block";return}
+ button.disabled=true;button.textContent="Submitting...";errorBox.style.display="none";
+ try{
+  const {data,error}=await veloSupabase.from("account_deletion_requests").insert({user_id:currentUser.id,business_id:currentBusiness.id,email:currentUser.email,business_name:currentBusiness.name||"VeloCRM workspace"}).select("id,status,requested_at").single();
+  if(error)throw error;
+  closeAccountDialog(deleteRequestDialog);
+  if(statusNode){statusNode.textContent="Your deletion request has been securely recorded and is pending review. Reference: "+data.id+". Your account and records remain available until the request is verified and processed.";statusNode.style.display="block";statusNode.className="notice success"}
+ }catch(error){
+  errorBox.textContent=error.code==="23505"?"You already have an open deletion request. Its status is shown on this page.":(error.message||"We couldn't submit your deletion request. Please try again.");errorBox.style.display="block";
+  if(error.code==="23505")loadAccountDeletionRequest();
+ }finally{button.disabled=false;button.textContent="Submit deletion request"}
 });
 [signOutDialog,deleteRequestDialog].forEach(dialog=>dialog.addEventListener("click",event=>{if(event.target===dialog)closeAccountDialog(dialog)}));
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(signOutDialog.classList.contains("open"))closeAccountDialog(signOutDialog);if(deleteRequestDialog.classList.contains("open"))closeAccountDialog(deleteRequestDialog)}});
