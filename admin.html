@@ -13,10 +13,35 @@
 <header class="brand"><div class="mark">VA</div><div><strong>VELOAXIS</strong><small>PRIVATE ADMIN CONSOLE</small></div></header>
 <section id="loginPanel" class="panel login"><div class="eyebrow">Restricted access</div><h1 class="title">Administrator sign in</h1><p class="muted">This console is for authorised VeloAxis platform administrators only. Access is checked against Supabase permissions after sign-in.</p><form id="loginForm"><label for="email">Administrator email</label><input id="email" type="email" autocomplete="username" required><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><div class="row" style="margin-top:18px"><button id="loginBtn" type="submit">Sign in securely</button></div></form><div id="loginMessage" class="notice hidden" role="status"></div></section>
 <section id="dashboard" class="hidden"><div class="row between"><div><div class="eyebrow">Platform operations</div><h1 class="title">Admin dashboard</h1><p class="muted" id="adminIdentity"></p></div><button class="secondary" id="signOutBtn">Sign out</button></div>
-<div class="row" style="margin:14px 0"><button id="showRequestsBtn" class="secondary">Deletion requests</button><button id="showBusinessesBtn" class="secondary">Business workspaces</button></div>
+<div class="row" style="margin:14px 0"><button id="showRequestsBtn" class="secondary">Deletion requests</button><button id="showBusinessesBtn" class="secondary">Business workspaces</button><button id="showBillingBtn" class="secondary">Subscriptions &amp; payments</button></div>
 <div id="requestsView"><div class="stats"><div class="stat"><b id="pendingCount">0</b><span>Pending requests</span></div><div class="stat"><b id="reviewCount">0</b><span>Under review</span></div><div class="stat"><b id="closedCount">0</b><span>Approved / rejected</span></div></div>
 <div class="panel"><div class="row between"><div><div class="eyebrow">Account management</div><h2 style="margin:4px 0">Deletion requests</h2></div><button id="refreshBtn" class="secondary">Refresh list</button></div><div class="toolbar"><input id="searchInput" placeholder="Search email, business or reference…" aria-label="Search requests"><select id="statusFilter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Pending</option><option value="under_review">Under review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><div id="requestMessage" class="notice hidden" role="status"></div><div id="requestList" class="requests"><div class="empty">Loading requests…</div></div></div>
 </div><div id="businessesView" class="panel hidden"><div class="row between"><div><div class="eyebrow">Ecosystem overview</div><h2 style="margin:4px 0">Business workspaces</h2><p class="muted">Workspace and subscription metadata only.</p></div><button id="refreshBusinessesBtn" class="secondary">Refresh</button></div><div class="stats"><div class="stat"><b id="businessTotal">—</b><span>Registered workspaces</span></div><div class="stat"><b id="businessTrials">—</b><span>Trial accounts</span></div><div class="stat"><b id="businessPaid">—</b><span>Active paid subscriptions</span></div></div><div class="toolbar"><input id="businessSearch" placeholder="Search business or account ID…" aria-label="Search businesses"><div id="businessCount" class="notice" style="margin:0">Loading workspaces…</div></div><div id="businessMessage" class="notice hidden" role="status"></div><div id="businessList" class="requests"></div><div class="notice">Privacy boundary: this view does not expose customers, conversations, follow-ups or payment gateway details.</div></div>
+<div id="billingView" class="hidden">
+ <div class="panel">
+  <div class="row between"><div><div class="eyebrow">Financial operations</div><h2 style="margin:4px 0">Subscriptions &amp; payments</h2><p class="muted">Read-only monitoring. Paystack remains in Test Mode.</p></div><button id="refreshBillingBtn" class="secondary">Refresh billing</button></div>
+  <div class="stats">
+   <div class="stat"><b id="revenueTotal">—</b><span>Recorded successful revenue</span></div>
+   <div class="stat"><b id="paymentSuccessCount">—</b><span>Successful transactions</span></div>
+   <div class="stat"><b id="paymentPendingCount">—</b><span>Pending transactions</span></div>
+   <div class="stat"><b id="paymentFailedCount">—</b><span>Failed transactions</span></div>
+   <div class="stat"><b id="billingTrialCount">—</b><span>Trial subscriptions</span></div>
+   <div class="stat"><b id="billingActiveCount">—</b><span>Active paid subscriptions</span></div>
+  </div>
+  <div id="billingMessage" class="notice hidden" role="status"></div>
+ </div>
+ <div class="panel" style="margin-top:14px">
+  <div class="row between"><div><div class="eyebrow">Plan monitoring</div><h2 style="margin:4px 0">Subscription records</h2></div><div id="subscriptionCount" class="muted">—</div></div>
+  <div class="toolbar"><input id="subscriptionSearch" placeholder="Search business, owner or plan…" aria-label="Search subscriptions"><select id="subscriptionFilter" aria-label="Filter subscriptions"><option value="all">All statuses</option><option value="trial">Trial</option><option value="active">Active</option><option value="grandfathered">Grandfathered</option><option value="expired">Expired</option><option value="cancelled">Cancelled</option></select></div>
+  <div id="subscriptionList" class="requests"><div class="empty">Load billing data to view subscriptions.</div></div>
+ </div>
+ <div class="panel" style="margin-top:14px">
+  <div class="row between"><div><div class="eyebrow">Payment ledger</div><h2 style="margin:4px 0">Recent transactions</h2></div><div id="transactionCount" class="muted">—</div></div>
+  <div class="toolbar"><input id="transactionSearch" placeholder="Search business, reference or owner…" aria-label="Search transactions"><select id="transactionFilter" aria-label="Filter transactions"><option value="all">All payment statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
+  <div id="transactionList" class="requests"><div class="empty">Load billing data to view transactions.</div></div>
+  <div class="notice">Reporting note: revenue is calculated from successful records in the payment ledger. Older payments that were never recorded may not appear. This screen does not expose Paystack secret keys or raw gateway responses, and it cannot initiate refunds or charges.</div>
+ </div>
+</div>
 <div class="notice" style="margin-top:16px">Security boundary: approving a request records the decision only. It does not delete the VeloCRM account or business data. Permanent deletion will require a separate verified workflow.</div></section>
 <footer>VeloAxis · Internal platform administration · All access is permission-checked by Supabase</footer>
 </main>
@@ -98,9 +123,45 @@
   if(!items.length){$('businessList').innerHTML='<div class="empty">No business workspaces match this search.</div>';return}
   $('businessList').innerHTML=items.map(b=>{const sub=b.subscription||{};const state=sub.status||'no subscription';const expiry=state==='trial'?sub.trial_ends_at:sub.current_period_ends_at;return `<article class="request"><div class="row between"><div><h3>${safe(b.name||'Unnamed business')}</h3><div class="muted">Owner account: ${safe(b.owner_id)}</div></div><span class="pill">${safe(String(state).replaceAll('_',' '))}</span></div><div class="meta"><div><small>Plan</small><span>${safe(String(sub.plan||'—').toUpperCase())}</span></div><div><small>Account created</small><span>${safe(fmt(b.created_at))}</span></div><div><small>Trial / renewal expiry</small><span>${safe(fmt(expiry))}</span></div><div><small>Provider</small><span>${safe(sub.provider||'—')}</span></div><div><small>Workspace ID</small><span>${safe(b.id)}</span></div><div><small>Subscription ID</small><span>${safe(sub.id||'—')}</span></div></div></article>`}).join('');
  }
- $('showRequestsBtn').addEventListener('click',()=>{$('requestsView').classList.remove('hidden');$('businessesView').classList.add('hidden')});
- $('showBusinessesBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.remove('hidden');if(!businessRows.length)loadBusinesses()});
+ let billingData={subscriptions:[],payments:[]};
+ const money=kobo=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format((Number(kobo)||0)/100);
+ function billingBusinessName(id){const b=billingData.businesses?.find(x=>x.id===id);return b?.name||'Unknown workspace'}
+ async function loadBilling(){
+  show($('billingMessage'),'Loading subscription and payment records…');
+  $('subscriptionList').innerHTML='<div class="empty">Loading subscriptions…</div>';
+  $('transactionList').innerHTML='<div class="empty">Loading transactions…</div>';
+  const {data,error}=await db.functions.invoke('admin-deletion-requests',{body:{action:'billing'}});
+  if(error||data?.error){show($('billingMessage'),'Could not load billing records: '+(data?.error||error.message),'error');return}
+  billingData={businesses:data?.businesses||[],subscriptions:data?.subscriptions||[],payments:data?.payments||[]};
+  const payments=billingData.payments;
+  const success=payments.filter(p=>p.status==='success');
+  $('revenueTotal').textContent=money(success.reduce((sum,p)=>sum+(Number(p.amount_kobo)||0),0));
+  $('paymentSuccessCount').textContent=success.length;
+  $('paymentPendingCount').textContent=payments.filter(p=>p.status==='pending').length;
+  $('paymentFailedCount').textContent=payments.filter(p=>p.status==='failed').length;
+  $('billingTrialCount').textContent=billingData.subscriptions.filter(s=>s.status==='trial').length;
+  $('billingActiveCount').textContent=billingData.subscriptions.filter(s=>s.status==='active'&&!['legacy','enterprise'].includes(String(s.plan||'').toLowerCase())).length;
+  hide($('billingMessage'));renderSubscriptions();renderTransactions();
+ }
+ function renderSubscriptions(){
+  const q=$('subscriptionSearch').value.trim().toLowerCase(),status=$('subscriptionFilter').value;
+  const items=billingData.subscriptions.filter(s=>{const hay=[s.business_name,s.owner_id,s.business_id,s.plan,s.status].join(' ').toLowerCase();return (!q||hay.includes(q))&&(status==='all'||s.status===status)});
+  $('subscriptionCount').textContent=`${items.length} of ${billingData.subscriptions.length} records`;
+  if(!items.length){$('subscriptionList').innerHTML='<div class="empty">No subscription records match this filter.</div>';return}
+  $('subscriptionList').innerHTML=items.map(s=>{const expiry=s.status==='trial'?s.trial_ends_at:s.current_period_ends_at;const state=String(s.status||'unknown');return `<article class="request"><div class="row between"><div><h3>${safe(s.business_name||'Unnamed business')}</h3><div class="muted">Owner account: ${safe(s.owner_id||'—')}</div></div><span class="pill ${safe(state)}">${safe(state.replaceAll('_',' '))}</span></div><div class="meta"><div><small>Plan</small><span>${safe(String(s.plan||'—').toUpperCase())}</span></div><div><small>Billing provider</small><span>${safe(s.provider||'—')}</span></div><div><small>Trial started</small><span>${safe(fmt(s.trial_started_at))}</span></div><div><small>Trial expiry</small><span>${safe(fmt(s.trial_ends_at))}</span></div><div><small>Current period start</small><span>${safe(fmt(s.current_period_start))}</span></div><div><small>Renewal / period end</small><span>${safe(fmt(s.current_period_ends_at))}</span></div><div><small>Workspace ID</small><span>${safe(s.business_id||'—')}</span></div><div><small>Subscription updated</small><span>${safe(fmt(s.updated_at||s.created_at))}</span></div></div></article>`}).join('');
+ }
+ function renderTransactions(){
+  const q=$('transactionSearch').value.trim().toLowerCase(),status=$('transactionFilter').value;
+  const items=billingData.payments.filter(p=>{const hay=[p.business_name,p.owner_id,p.provider_reference,p.plan,p.provider,p.channel,p.business_id].join(' ').toLowerCase();return (!q||hay.includes(q))&&(status==='all'||p.status===status)});
+  $('transactionCount').textContent=`Showing ${items.length} of ${billingData.payments.length} records`;
+  if(!items.length){$('transactionList').innerHTML='<div class="empty">No payment records match this filter.</div>';return}
+  $('transactionList').innerHTML=items.map(p=>{const state=String(p.status||'unknown');return `<article class="request"><div class="row between"><div><h3>${safe(p.business_name||'Unknown workspace')}</h3><div class="muted">${safe(String(p.plan||'—').toUpperCase())} · ${safe(p.provider||'—')}</div></div><span class="pill ${safe(state)}">${safe(state)}</span></div><div class="meta"><div><small>Amount</small><span>${safe(money(p.amount_kobo))}</span></div><div><small>Payment date</small><span>${safe(fmt(p.paid_at||p.created_at))}</span></div><div><small>Reference</small><span>${safe(p.provider_reference||'—')}</span></div><div><small>Channel</small><span>${safe(p.channel||'—')}</span></div><div><small>Owner account</small><span>${safe(p.owner_id||p.user_id||'—')}</span></div><div><small>Workspace ID</small><span>${safe(p.business_id||'—')}</span></div></div></article>`}).join('');
+ }
+ $('showRequestsBtn').addEventListener('click',()=>{$('requestsView').classList.remove('hidden');$('businessesView').classList.add('hidden');$('billingView').classList.add('hidden')});
+ $('showBusinessesBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.remove('hidden');$('billingView').classList.add('hidden');if(!businessRows.length)loadBusinesses()});
+ $('showBillingBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.add('hidden');$('billingView').classList.remove('hidden');if(!billingData.subscriptions.length&&!billingData.payments.length)loadBilling()});
  $('refreshBusinessesBtn').addEventListener('click',loadBusinesses);$('businessSearch').addEventListener('input',renderBusinesses);
+ $('refreshBillingBtn').addEventListener('click',loadBilling);$('subscriptionSearch').addEventListener('input',renderSubscriptions);$('subscriptionFilter').addEventListener('change',renderSubscriptions);$('transactionSearch').addEventListener('input',renderTransactions);$('transactionFilter').addEventListener('change',renderTransactions);
  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;hide($('loginMessage'));try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enterConsole(data.user)}catch(err){show($('loginMessage'),err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
  $('signOutBtn').addEventListener('click',async()=>{await db.auth.signOut();signedInUser=null;rows=[];setSignedOut('You have signed out.')});
  $('refreshBtn').addEventListener('click',loadRequests);$('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
