@@ -1990,6 +1990,9 @@ startApp();
       trigger.setAttribute("aria-expanded",String(opening));
     });
     select.addEventListener("change",render);
+    // Workspace options are populated asynchronously after login; refresh the
+    // branded menu whenever options are added or cleared.
+    new MutationObserver(render).observe(select,{childList:true,subtree:true});
     select.insertAdjacentElement("afterend",wrap);
     wrap.append(trigger,menu);
     render();
