@@ -771,8 +771,8 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
   border-bottom:2px solid #bbb; transform:rotate(45deg) translateY(-2px);
 }
 .branded-select-menu {
-  position:absolute; z-index:10000; left:0; right:0; top:calc(100% + 5px);
-  max-height:250px; overflow:auto; padding:5px; border:1px solid #555;
+  position:fixed; z-index:30000; max-height:min(250px,65vh); overflow-y:auto;
+  overscroll-behavior:contain; padding:6px; border:1px solid #555;
   border-radius:10px; background:linear-gradient(160deg,#252525,#101010);
   box-shadow:0 14px 34px rgba(0,0,0,.6);
 }
@@ -1986,6 +1986,18 @@ startApp();
       const opening = menu.hidden;
       document.querySelectorAll(".branded-select-menu").forEach(m => m.hidden = true);
       document.querySelectorAll(".branded-select-trigger").forEach(b => b.setAttribute("aria-expanded","false"));
+      if (opening) {
+        const rect = trigger.getBoundingClientRect();
+        const gap = 5;
+        const roomBelow = window.innerHeight - rect.bottom - gap - 8;
+        const roomAbove = rect.top - gap - 8;
+        const openAbove = roomBelow < 110 && roomAbove > roomBelow;
+        const available = Math.max(90, Math.min(250, openAbove ? roomAbove : roomBelow));
+        menu.style.left = Math.max(8, rect.left) + "px";
+        menu.style.width = Math.min(rect.width, window.innerWidth - 16) + "px";
+        menu.style.maxHeight = available + "px";
+        menu.style.top = (openAbove ? Math.max(8, rect.top - gap - available) : rect.bottom + gap) + "px";
+      }
       menu.hidden = !opening;
       trigger.setAttribute("aria-expanded",String(opening));
     });
