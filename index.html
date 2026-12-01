@@ -198,6 +198,10 @@ footer{padding:25px;text-align:center;border-top:1px solid #292929;color:#777;fo
 
 /* Dashboard refresh: clear hierarchy, useful shortcuts, mobile-first cards */
 .dashboard-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:24px;margin-bottom:22px;border:1px solid #444;border-radius:14px;background:radial-gradient(circle at 90% 10%,rgba(210,210,210,.12),transparent 34%),linear-gradient(135deg,#1c1c1c,#101010 72%)}
+.workspace-picker{display:none;margin-top:14px;max-width:360px}
+.workspace-picker label{display:block;color:#aaa;font-size:10px;font-weight:700;letter-spacing:1.5px;margin-bottom:6px}
+.workspace-picker select{width:100%;max-width:100%;padding:10px 12px;border:1px solid #555;border-radius:8px;background:#111;color:#eee;font:inherit;font-size:13px}
+#dashboardBusinessName{overflow-wrap:anywhere}
 .dashboard-hero .welcome{margin:0;max-width:620px}
 .dashboard-hero .welcome small{font-size:11px;font-weight:bold;letter-spacing:2.2px;color:#c4c4c4}
 .dashboard-hero h1{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:10px 0}
@@ -847,7 +851,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 <main>
 <section id="dashboard" class="page active">
   <div class="dashboard-hero">
-    <div class="welcome"><small>YOUR BUSINESS AT A GLANCE</small><h1>Welcome to VeloCRM.</h1><p>Keep customer relationships organised, follow up on time and stay focused on growing your business.</p></div>
+    <div class="welcome"><small>YOUR BUSINESS AT A GLANCE</small><h1>Welcome, <span id="dashboardBusinessName">your business</span>.</h1><p>Keep customer relationships organised, follow up on time and stay focused on growing your business.</p><div class="workspace-picker" id="workspacePicker"><label for="workspaceSelect">YOUR WORKSPACE</label><select id="workspaceSelect" onchange="switchBusinessWorkspace(this.value)" aria-label="Choose business workspace"></select></div></div>
     <div class="dashboard-hero-mark" aria-hidden="true">VA</div>
   </div>
   <section class="subscription-card" id="subscriptionStatusCard" aria-live="polite" aria-label="Subscription status">
@@ -1173,7 +1177,7 @@ input[type="checkbox"]:disabled { opacity:.45; cursor:not-allowed; }
 const VELO_SUPABASE_URL = "https://fvfmtdvzmcrojhdckvhe.supabase.co";
 const VELO_SUPABASE_KEY = "sb_publishable_9wGu3S-3qBJLrBYNAj_mgQ_ARyLUAMS";
 const veloSupabase = window.supabase.createClient(VELO_SUPABASE_URL, VELO_SUPABASE_KEY);
-let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,workspaceReadOnly=true,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all";
+let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,workspaceReadOnly=true,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all",ownedBusinesses=[],workspaceStatuses={};
 const authScreen=document.getElementById("authScreen"),appShell=document.getElementById("appShell"),authMessage=document.getElementById("authMessage"),customerDetails=document.getElementById("customerDetails"),customerActionMessage=document.getElementById("customerActionMessage");
 function confirmVeloCRM({title="Are you sure?",message="This action cannot be undone.",confirmText="Delete"}={}){
  return new Promise(resolve=>{const overlay=document.getElementById("veloConfirmOverlay"),titleEl=document.getElementById("veloConfirmTitle"),messageEl=document.getElementById("veloConfirmText"),cancel=document.getElementById("veloConfirmCancel"),accept=document.getElementById("veloConfirmAccept");let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");cancel.removeEventListener("click",onCancel);accept.removeEventListener("click",onAccept);overlay.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKey);resolve(value)};const onCancel=()=>finish(false),onAccept=()=>finish(true),onBackdrop=e=>{if(e.target===overlay)finish(false)},onKey=e=>{if(e.key==="Escape")finish(false);if(e.key==="Enter")finish(true)};titleEl.textContent=title;messageEl.textContent=message;accept.textContent=confirmText;cancel.addEventListener("click",onCancel);accept.addEventListener("click",onAccept);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");cancel.focus()});
@@ -1195,7 +1199,31 @@ document.getElementById("forgotPasswordForm").addEventListener("submit",async fu
 document.getElementById("newPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const password=document.getElementById("newPassword").value,confirmation=document.getElementById("confirmNewPassword").value,button=document.getElementById("saveNewPasswordBtn");if(password.length<12){showMessage(authMessage,"Your new password must contain at least 12 characters.","error");return}if(password!==confirmation){showMessage(authMessage,"The passwords do not match. Please check them and try again.","error");return}button.disabled=true;button.textContent="Saving...";try{const {error}=await veloSupabase.auth.updateUser({password});if(error)throw error;await veloSupabase.auth.signOut();recoveryMode=false;setAuthMode("login");showMessage(authMessage,"Your password has been updated. Please log in with your new password.","success");document.getElementById("newPasswordForm").reset()}catch(error){showMessage(authMessage,error.message||"We couldn't update your password. Please request a new reset link.","error")}finally{button.disabled=false;button.textContent="Save new password"}});
 async function openWorkspace(user){
  currentUser=user;currentSubscription=null;clearMessage(authMessage);authScreen.style.display="none";appShell.style.display="block";document.getElementById("signOutBtn").style.display="inline-block";
- try{const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).limit(1);if(readError)throw readError;if(businesses&&businesses.length)currentBusiness=businesses[0];else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;currentBusiness=createdBusiness}await loadBusinessSubscription();loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn()}catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[2]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+ try{
+  const {data:businesses,error:readError}=await veloSupabase.from("businesses").select("id,name,owner_id").eq("owner_id",user.id).order("name",{ascending:true});
+  if(readError)throw readError;
+  if(businesses&&businesses.length)ownedBusinesses=businesses;
+  else{const businessName=user.user_metadata?.business_name||"My Business";const {data:createdBusiness,error:createError}=await veloSupabase.from("businesses").insert({name:businessName,owner_id:user.id}).select("id,name,owner_id").single();if(createError)throw createError;ownedBusinesses=[createdBusiness]}
+  workspaceStatuses={};
+  if(ownedBusinesses.length){const {data:subscriptions,error:subscriptionReadError}=await veloSupabase.from("business_subscriptions").select("business_id,status,plan").in("business_id",ownedBusinesses.map(b=>b.id));if(subscriptionReadError)throw subscriptionReadError;(subscriptions||[]).forEach(item=>workspaceStatuses[item.business_id]=item.status)}
+  const savedWorkspaceId=localStorage.getItem("velocrm_workspace_"+user.id);
+  currentBusiness=ownedBusinesses.find(b=>b.id===savedWorkspaceId)||ownedBusinesses.find(b=>["trial","active"].includes(workspaceStatuses[b.id]))||ownedBusinesses[0];
+  localStorage.setItem("velocrm_workspace_"+user.id,currentBusiness.id);
+  renderWorkspaceIdentity();
+  await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn();
+ }catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[2]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
+}
+function renderWorkspaceIdentity(){
+ const nameNode=document.getElementById("dashboardBusinessName"),picker=document.getElementById("workspacePicker"),select=document.getElementById("workspaceSelect");
+ if(nameNode)nameNode.textContent=currentBusiness?.name||"your business";
+ if(!picker||!select)return;
+ select.innerHTML="";
+ if(ownedBusinesses.length>1){ownedBusinesses.forEach(business=>{const option=document.createElement("option");option.value=business.id;const status=workspaceStatuses[business.id];const suffix=status==="grandfathered"?" — Protected access":status==="trial"?" — Trial":status==="active"?" — Paid plan":"";option.textContent=business.name+suffix;option.selected=business.id===currentBusiness?.id;select.appendChild(option)});picker.style.display="block"}else picker.style.display="none";
+}
+async function switchBusinessWorkspace(businessId){
+ const nextBusiness=ownedBusinesses.find(b=>b.id===businessId);if(!nextBusiness||nextBusiness.id===currentBusiness?.id)return;
+ currentBusiness=nextBusiness;localStorage.setItem("velocrm_workspace_"+currentUser.id,nextBusiness.id);currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;renderWorkspaceIdentity();
+ try{await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();showPage("dashboard",document.querySelectorAll("nav button")[0])}catch(error){showMessage(authMessage,"We couldn't load this workspace: "+(error.message||"Please try again."),"error")}
 }
 const VELOCRM_PLAN_LABELS={basic:"Basic",growth:"Growth",business:"Business"};
 async function startPaystackCheckout(plan){
@@ -1204,7 +1232,7 @@ async function startPaystackCheckout(plan){
  if(!VELOCRM_PLAN_LABELS[plan]){showMessage(message,"Please choose a valid plan.","error");return}
  const buttons=Array.from(document.querySelectorAll("#paymentPlansCard button"));buttons.forEach(button=>button.disabled=true);showMessage(message,"Connecting securely to Paystack...","");
  try{
-  const {data,error}=await veloSupabase.functions.invoke("initialize-paystack",{body:{plan}});
+  const {data,error}=await veloSupabase.functions.invoke("initialize-paystack",{body:{plan,business_id:currentBusiness.id}});
   if(error)throw error;
   if(!data?.authorization_url||!data?.reference)throw new Error(data?.error||"Paystack did not return a checkout link.");
   window.location.assign(data.authorization_url);
@@ -1866,7 +1894,7 @@ document.getElementById("signOutBtn").addEventListener("click",function(){docume
 document.getElementById("cancelSignOutBtn").addEventListener("click",()=>closeAccountDialog(signOutDialog));
 document.getElementById("confirmSignOutBtn").addEventListener("click",async function(){
  const button=this,errorBox=document.getElementById("signOutDialogError");button.disabled=true;button.textContent="Signing out...";errorBox.style.display="none";
- try{const {error}=await veloSupabase.auth.signOut();if(error)throw error;closeAccountDialog(signOutDialog);currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")}
+ try{const {error}=await veloSupabase.auth.signOut();if(error)throw error;closeAccountDialog(signOutDialog);currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")}
  catch(error){errorBox.textContent=error.message||"Could not sign out. Please try again.";errorBox.style.display="block"}
  finally{button.disabled=false;button.textContent="Yes, sign out"}
 });
@@ -1899,7 +1927,7 @@ document.getElementById("confirmDeleteRequestBtn").addEventListener("click",asyn
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(signOutDialog.classList.contains("open"))closeAccountDialog(signOutDialog);if(deleteRequestDialog.classList.contains("open"))closeAccountDialog(deleteRequestDialog)}});
 
 async function startApp(){const {data,error}=await veloSupabase.auth.getSession();if(error){showMessage(authMessage,"We couldn't check your sign-in session. Refresh the page and try again.","error");return}if(data.session?.user&&!recoveryMode)await openWorkspace(data.session.user)}
-veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
+veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
 startApp();
 </script>
 <script>
