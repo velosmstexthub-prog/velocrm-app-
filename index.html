@@ -1932,13 +1932,16 @@ startApp();
 </script>
 <script>
 
-/* Branded dropdown layer. Original select elements remain authoritative for app logic. */
+/* Branded dropdown layer. Native selects remain the source of truth. */
 (function () {
   const excluded = new Set(["customerFilter","followupCustomer","interactionCustomer"]);
+  let menuCounter = 0;
+
   function enhance(select) {
     if (!select || select.dataset.brandedSelectReady === "1" || excluded.has(select.id)) return;
     select.dataset.brandedSelectReady = "1";
     select.classList.add("branded-select-native");
+
     const wrap = document.createElement("div");
     wrap.className = "branded-select";
     const trigger = document.createElement("button");
@@ -1946,91 +1949,179 @@ startApp();
     trigger.className = "branded-select-trigger";
     trigger.setAttribute("aria-haspopup","listbox");
     trigger.setAttribute("aria-expanded","false");
+
     const value = document.createElement("span");
     const arrow = document.createElement("span");
     arrow.className = "branded-select-chevron";
     arrow.setAttribute("aria-hidden","true");
     trigger.append(value,arrow);
+
     const menu = document.createElement("div");
     menu.className = "branded-select-menu";
+    menu.id = "brandedSelectMenu" + (++menuCounter);
     menu.setAttribute("role","listbox");
+    menu.setAttribute("aria-label",
+      select.getAttribute("aria-label") ||
+      document.querySelector('label[for="' + CSS.escape(select.id) + '"]')?.textContent?.trim() ||
+      "Choose an option"
+    );
     menu.hidden = true;
+    trigger.setAttribute("aria-controls",menu.id);
 
-    function close() {
+    let options = [];
+
+    function close(returnFocus) {
       menu.hidden = true;
       trigger.setAttribute("aria-expanded","false");
+      if (returnFocus) trigger.focus();
     }
+
+    function positionMenu() {
+      const rect = trigger.getBoundingClientRect();
+      const gap = 5;
+      const roomBelow = window.innerHeight - rect.bottom - gap - 8;
+      const roomAbove = rect.top - gap - 8;
+      const openAbove = roomBelow < 130 && roomAbove > roomBelow;
+      const available = Math.max(90, Math.min(260, openAbove ? roomAbove : roomBelow));
+      menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - rect.width - 8)) + "px";
+      menu.style.width = Math.min(rect.width, window.innerWidth - 16) + "px";
+      menu.style.maxHeight = available + "px";
+      menu.style.top = (openAbove ? Math.max(8, rect.top - gap - available) : rect.bottom + gap) + "px";
+    }
+
+    function focusOption(index) {
+      const enabled = options.filter(option => !option.disabled);
+      if (!enabled.length) return;
+      const target = enabled[Math.max(0,Math.min(index,enabled.length-1))];
+      target.focus();
+    }
+
     function render() {
       value.textContent = select.selectedOptions[0]?.textContent?.trim() || "Choose an option";
       trigger.disabled = select.disabled;
+      trigger.setAttribute("aria-label",value.textContent);
       menu.replaceChildren();
-      Array.from(select.options).forEach(option => {
+      options = Array.from(select.options).map(option => {
         const item = document.createElement("button");
         item.type = "button";
         item.className = "branded-select-option";
         item.setAttribute("role","option");
         item.setAttribute("aria-selected",String(option.selected));
         item.disabled = option.disabled;
+        item.tabIndex = -1;
         item.textContent = option.textContent.trim();
         item.addEventListener("click",() => {
-          if (option.disabled) return;
+          if (option.disabled || select.disabled) return;
           select.value = option.value;
           select.dispatchEvent(new Event("change",{bubbles:true}));
           render();
-          close();
+          close(true);
         });
         menu.appendChild(item);
+        return item;
       });
+      if (select.disabled) close(false);
     }
+
+    function open() {
+      if (trigger.disabled) return;
+      document.querySelectorAll(".branded-select-menu").forEach(other => {
+        if (other !== menu) other.hidden = true;
+      });
+      document.querySelectorAll(".branded-select-trigger").forEach(other => {
+        if (other !== trigger) other.setAttribute("aria-expanded","false");
+      });
+      menu.hidden = false;
+      trigger.setAttribute("aria-expanded","true");
+      positionMenu();
+      const selectedIndex = Array.from(select.options).findIndex(option => option.selected && !option.disabled);
+      focusOption(selectedIndex >= 0 ? selectedIndex : 0);
+    }
+
     trigger.addEventListener("click",() => {
-      const opening = menu.hidden;
-      document.querySelectorAll(".branded-select-menu").forEach(m => m.hidden = true);
-      document.querySelectorAll(".branded-select-trigger").forEach(b => b.setAttribute("aria-expanded","false"));
-      if (opening) {
-        const rect = trigger.getBoundingClientRect();
-        const gap = 5;
-        const roomBelow = window.innerHeight - rect.bottom - gap - 8;
-        const roomAbove = rect.top - gap - 8;
-        const openAbove = roomBelow < 110 && roomAbove > roomBelow;
-        const available = Math.max(90, Math.min(250, openAbove ? roomAbove : roomBelow));
-        menu.style.left = Math.max(8, rect.left) + "px";
-        menu.style.width = Math.min(rect.width, window.innerWidth - 16) + "px";
-        menu.style.maxHeight = available + "px";
-        menu.style.top = (openAbove ? Math.max(8, rect.top - gap - available) : rect.bottom + gap) + "px";
-      }
-      menu.hidden = !opening;
-      trigger.setAttribute("aria-expanded",String(opening));
+      if (menu.hidden) open();
+      else close(false);
     });
+    trigger.addEventListener("keydown",event => {
+      if (["ArrowDown","ArrowUp","Enter"," "].includes(event.key)) {
+        event.preventDefault();
+        if (menu.hidden) open();
+      }
+    });
+    menu.addEventListener("keydown",event => {
+      const enabled = options.filter(option => !option.disabled);
+      const index = enabled.indexOf(document.activeElement);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close(true);
+      } else if (event.key === "Tab") {
+        close(false);
+      } else if (["ArrowDown","ArrowUp","Home","End"].includes(event.key)) {
+        event.preventDefault();
+        let next = index;
+        if (event.key === "ArrowDown") next = (index + 1) % enabled.length;
+        if (event.key === "ArrowUp") next = (index - 1 + enabled.length) % enabled.length;
+        if (event.key === "Home") next = 0;
+        if (event.key === "End") next = enabled.length - 1;
+        if (enabled.length) enabled[next]?.focus();
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        document.activeElement?.click();
+      }
+    });
+
     select.addEventListener("change",render);
-    // Workspace options are populated asynchronously after login; refresh the
-    // branded menu whenever options are added or cleared.
-    new MutationObserver(render).observe(select,{childList:true,subtree:true});
+    select.addEventListener("focus",() => trigger.focus());
+    new MutationObserver(render).observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:["disabled","selected","label"]});
     select.insertAdjacentElement("afterend",wrap);
     wrap.append(trigger,menu);
     render();
   }
+
   function scan(root) {
     if (root.matches?.("select")) enhance(root);
     root.querySelectorAll?.("select").forEach(enhance);
   }
+
   document.addEventListener("click",event => {
     if (!event.target.closest(".branded-select")) {
-      document.querySelectorAll(".branded-select-menu").forEach(m => m.hidden = true);
-      document.querySelectorAll(".branded-select-trigger").forEach(b => b.setAttribute("aria-expanded","false"));
+      document.querySelectorAll(".branded-select-menu").forEach(menu => menu.hidden = true);
+      document.querySelectorAll(".branded-select-trigger").forEach(button => button.setAttribute("aria-expanded","false"));
     }
   });
   document.addEventListener("keydown",event => {
     if (event.key === "Escape") {
-      document.querySelectorAll(".branded-select-menu").forEach(m => m.hidden = true);
-      document.querySelectorAll(".branded-select-trigger").forEach(b => b.setAttribute("aria-expanded","false"));
+      document.querySelectorAll(".branded-select-menu").forEach(menu => menu.hidden = true);
+      document.querySelectorAll(".branded-select-trigger").forEach(button => button.setAttribute("aria-expanded","false"));
     }
   });
+  window.addEventListener("resize",() => {
+    document.querySelectorAll(".branded-select-menu:not([hidden])").forEach(menu => {
+      const trigger = menu.parentElement?.querySelector(".branded-select-trigger");
+      if (trigger) {
+        const rect = trigger.getBoundingClientRect();
+        const gap = 5;
+        const roomBelow = window.innerHeight - rect.bottom - gap - 8;
+        const roomAbove = rect.top - gap - 8;
+        const openAbove = roomBelow < 130 && roomAbove > roomBelow;
+        const available = Math.max(90,Math.min(260,openAbove?roomAbove:roomBelow));
+        menu.style.left = Math.max(8,Math.min(rect.left,window.innerWidth-rect.width-8))+"px";
+        menu.style.width = Math.min(rect.width,window.innerWidth-16)+"px";
+        menu.style.maxHeight = available+"px";
+        menu.style.top = (openAbove?Math.max(8,rect.top-gap-available):rect.bottom+gap)+"px";
+      }
+    });
+  });
+  window.addEventListener("scroll",() => {
+    document.querySelectorAll(".branded-select-menu:not([hidden])").forEach(menu => menu.hidden = true);
+    document.querySelectorAll(".branded-select-trigger").forEach(button => button.setAttribute("aria-expanded","false"));
+  },true);
+
   scan(document);
   new MutationObserver(records => records.forEach(record =>
     record.addedNodes.forEach(node => { if (node.nodeType === 1) scan(node); })
   )).observe(document.documentElement,{childList:true,subtree:true});
 })();
-
 </script>
 </body>
 </html>
