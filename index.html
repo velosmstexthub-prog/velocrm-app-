@@ -979,6 +979,40 @@ html[data-theme="light"] .customer-status-inactive { color:#58636e !important; b
 html[data-theme="light"] .customer-status-active { color:#236437 !important; border-color:#a9d0b3 !important; }
 html[data-theme="light"] .customer-status-followup { color:#8a3333 !important; border-color:#e0b2b2 !important; }
 
+/* Targeted light-theme refinements: subscription plans + Customers page header */
+html[data-theme="light"] #paymentPlansCard > div[style*="grid-template-columns"] > article {
+  background:var(--vc-surface) !important;
+  background-image:none !important;
+  color:var(--vc-text) !important;
+  border-color:var(--vc-border) !important;
+  box-shadow:var(--vc-shadow);
+}
+html[data-theme="light"] #paymentPlansCard article p,
+html[data-theme="light"] #paymentPlansCard article ul,
+html[data-theme="light"] #paymentPlansCard article li {
+  color:var(--vc-muted) !important;
+}
+html[data-theme="light"] #paymentPlansCard article h3,
+html[data-theme="light"] #paymentPlansCard article h3 span,
+html[data-theme="light"] #paymentPlansCard article strong {
+  color:var(--vc-text) !important;
+}
+html[data-theme="light"] #paymentPlansCard article button {
+  background:linear-gradient(135deg,#d8dde3,#b8c0c9) !important;
+  color:#15191e !important;
+  border-color:#aeb7c1 !important;
+}
+html[data-theme="light"] #customers .welcome {
+  background:radial-gradient(circle at 92% 8%,rgba(92,108,124,.08),transparent 34%),linear-gradient(135deg,#fff,#f1f4f7 76%) !important;
+  background-color:var(--vc-surface) !important;
+  color:var(--vc-text) !important;
+  border-color:var(--vc-border) !important;
+  box-shadow:var(--vc-shadow);
+}
+html[data-theme="light"] #customers .welcome small { color:#687481 !important; }
+html[data-theme="light"] #customers .welcome h1 { color:var(--vc-text) !important; }
+html[data-theme="light"] #customers .welcome p { color:var(--vc-muted) !important; }
+
 /* Theme control: compact, deliberate, not browser-like */
 .velo-theme-toggle { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:36px; padding:7px 12px !important; border:1px solid #555e68 !important; border-radius:999px !important; background:linear-gradient(145deg,#242930,#15191e) !important; color:#e8edf2 !important; font:600 12px/1 Arial,sans-serif !important; letter-spacing:.2px; box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 10px rgba(0,0,0,.16); white-space:nowrap; }
 .velo-theme-toggle:hover { border-color:#9da7b2 !important; transform:translateY(-1px); }
