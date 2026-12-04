@@ -19,7 +19,7 @@
 </div><div id="businessesView" class="panel hidden"><div class="row between"><div><div class="eyebrow">Ecosystem overview</div><h2 style="margin:4px 0">Business workspaces</h2><p class="muted">Workspace and subscription metadata only.</p></div><button id="refreshBusinessesBtn" class="secondary">Refresh</button></div><div class="stats"><div class="stat"><b id="businessTotal">—</b><span>Registered workspaces</span></div><div class="stat"><b id="businessTrials">—</b><span>Trial accounts</span></div><div class="stat"><b id="businessPaid">—</b><span>Active paid subscriptions</span></div></div><div class="toolbar"><input id="businessSearch" placeholder="Search business or account ID…" aria-label="Search businesses"><div id="businessCount" class="notice" style="margin:0">Loading workspaces…</div></div><div id="businessMessage" class="notice hidden" role="status"></div><div id="businessList" class="requests"></div><div class="notice">Privacy boundary: this view does not expose customers, conversations, follow-ups or payment gateway details.</div></div>
 <div id="billingView" class="hidden">
  <div class="panel">
-  <div class="row between"><div><div class="eyebrow">Financial operations</div><h2 style="margin:4px 0">Subscriptions &amp; payments</h2><p class="muted">Read-only monitoring. Paystack remains in Test Mode.</p></div><button id="refreshBillingBtn" class="secondary">Refresh billing</button></div>
+  <div class="row between"><div><div class="eyebrow">Financial operations</div><h2 style="margin:4px 0">Subscriptions &amp; payments</h2><p class="muted">Read-only monitoring. Live, test and unclassified payment records are reported separately.</p></div><button id="refreshBillingBtn" class="secondary">Refresh billing</button></div>
   <div class="stats">
    <div class="stat"><b id="revenueTotal">—</b><span>Recorded successful revenue</span></div>
    <div class="stat"><b id="paymentSuccessCount">—</b><span>Successful transactions</span></div>
@@ -27,6 +27,9 @@
    <div class="stat"><b id="paymentFailedCount">—</b><span>Failed transactions</span></div>
    <div class="stat"><b id="billingTrialCount">—</b><span>Trial subscriptions</span></div>
    <div class="stat"><b id="billingActiveCount">—</b><span>Active paid subscriptions</span></div>
+   <div class="stat"><b id="liveRevenueTotal">—</b><span>Live successful revenue</span></div>
+   <div class="stat"><b id="testPaymentCount">—</b><span>Test payment records</span></div>
+   <div class="stat"><b id="unknownPaymentCount">—</b><span>Unknown-environment records</span></div>
   </div>
   <div id="billingMessage" class="notice hidden" role="status"></div>
  </div>
@@ -38,8 +41,9 @@
  <div class="panel" style="margin-top:14px">
   <div class="row between"><div><div class="eyebrow">Payment ledger</div><h2 style="margin:4px 0">Recent transactions</h2></div><div id="transactionCount" class="muted">—</div></div>
   <div class="toolbar"><input id="transactionSearch" placeholder="Search business, reference or owner…" aria-label="Search transactions"><select id="transactionFilter" aria-label="Filter transactions"><option value="all">All payment statuses</option><option value="success">Successful</option><option value="pending">Pending</option><option value="failed">Failed</option></select></div>
+  <div class="toolbar"><select id="environmentFilter" aria-label="Filter payment environment"><option value="all">All environments</option><option value="live">Live</option><option value="test">Test</option><option value="unknown">Unknown</option></select><div class="muted" style="align-self:center">Unknown records are excluded from live revenue until verified.</div></div>
   <div id="transactionList" class="requests"><div class="empty">Load billing data to view transactions.</div></div>
-  <div class="notice">Reporting note: revenue is calculated from successful records in the payment ledger. Older payments that were never recorded may not appear. This screen does not expose Paystack secret keys or raw gateway responses, and it cannot initiate refunds or charges.</div>
+  <div class="notice">Reporting note: revenue above includes only successful LIVE payment records. TEST and UNKNOWN environment records are excluded from live revenue; UNKNOWN records require review. Older payments that were never recorded may not appear. This screen does not expose Paystack secret keys or raw gateway responses, and it cannot initiate refunds or charges.</div>
  </div>
 </div>
 <div class="notice" style="margin-top:16px">Security boundary: approving a request records the decision only. It does not delete the VeloCRM account or business data. Permanent deletion will require a separate verified workflow.</div></section>
@@ -123,7 +127,7 @@
   if(!items.length){$('businessList').innerHTML='<div class="empty">No business workspaces match this search.</div>';return}
   $('businessList').innerHTML=items.map(b=>{const sub=b.subscription||{};const state=sub.status||'no subscription';const expiry=state==='trial'?sub.trial_ends_at:sub.current_period_ends_at;return `<article class="request"><div class="row between"><div><h3>${safe(b.name||'Unnamed business')}</h3><div class="muted">Owner account: ${safe(b.owner_id)}</div></div><span class="pill">${safe(String(state).replaceAll('_',' '))}</span></div><div class="meta"><div><small>Plan</small><span>${safe(String(sub.plan||'—').toUpperCase())}</span></div><div><small>Account created</small><span>${safe(fmt(b.created_at))}</span></div><div><small>Trial / renewal expiry</small><span>${safe(fmt(expiry))}</span></div><div><small>Provider</small><span>${safe(sub.provider||'—')}</span></div><div><small>Workspace ID</small><span>${safe(b.id)}</span></div><div><small>Subscription ID</small><span>${safe(sub.id||'—')}</span></div></div></article>`}).join('');
  }
- let billingData={subscriptions:[],payments:[]};
+ let billingData={businesses:[],subscriptions:[],payments:[]};
  const money=kobo=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format((Number(kobo)||0)/100);
  function billingBusinessName(id){const b=billingData.businesses?.find(x=>x.id===id);return b?.name||'Unknown workspace'}
  async function loadBilling(){
@@ -135,8 +139,14 @@
   billingData={businesses:data?.businesses||[],subscriptions:data?.subscriptions||[],payments:data?.payments||[]};
   const payments=billingData.payments;
   const success=payments.filter(p=>p.status==='success');
-  $('revenueTotal').textContent=money(success.reduce((sum,p)=>sum+(Number(p.amount_kobo)||0),0));
-  $('paymentSuccessCount').textContent=success.length;
+  const liveSuccess=success.filter(p=>String(p.environment||'unknown').toLowerCase()==='live');
+  const testRecords=payments.filter(p=>String(p.environment||'unknown').toLowerCase()==='test');
+  const unknownRecords=payments.filter(p=>!['live','test'].includes(String(p.environment||'unknown').toLowerCase()));
+  $('revenueTotal').textContent=money(liveSuccess.reduce((sum,p)=>sum+(Number(p.amount_kobo)||0),0));
+  $('paymentSuccessCount').textContent=liveSuccess.length;
+  $('liveRevenueTotal').textContent=money(liveSuccess.reduce((sum,p)=>sum+(Number(p.amount_kobo)||0),0));
+  $('testPaymentCount').textContent=testRecords.length;
+  $('unknownPaymentCount').textContent=unknownRecords.length;
   $('paymentPendingCount').textContent=payments.filter(p=>p.status==='pending').length;
   $('paymentFailedCount').textContent=payments.filter(p=>p.status==='failed').length;
   $('billingTrialCount').textContent=billingData.subscriptions.filter(s=>s.status==='trial').length;
@@ -152,21 +162,22 @@
  }
  function renderTransactions(){
   const q=$('transactionSearch').value.trim().toLowerCase(),status=$('transactionFilter').value;
-  const items=billingData.payments.filter(p=>{const hay=[p.business_name,p.owner_id,p.provider_reference,p.plan,p.provider,p.channel,p.business_id].join(' ').toLowerCase();return (!q||hay.includes(q))&&(status==='all'||p.status===status)});
+  const environment=$('environmentFilter').value;
+  const items=billingData.payments.filter(p=>{const hay=[p.business_name,p.owner_id,p.provider_reference,p.plan,p.provider,p.channel,p.business_id].join(' ').toLowerCase();const env=String(p.environment||'unknown').toLowerCase();return (!q||hay.includes(q))&&(status==='all'||p.status===status)&&(environment==='all'||env===environment)});
   $('transactionCount').textContent=`Showing ${items.length} of ${billingData.payments.length} records`;
   if(!items.length){$('transactionList').innerHTML='<div class="empty">No payment records match this filter.</div>';return}
-  $('transactionList').innerHTML=items.map(p=>{const state=String(p.status||'unknown');return `<article class="request"><div class="row between"><div><h3>${safe(p.business_name||'Unknown workspace')}</h3><div class="muted">${safe(String(p.plan||'—').toUpperCase())} · ${safe(p.provider||'—')}</div></div><span class="pill ${safe(state)}">${safe(state)}</span></div><div class="meta"><div><small>Amount</small><span>${safe(money(p.amount_kobo))}</span></div><div><small>Payment date</small><span>${safe(fmt(p.paid_at||p.created_at))}</span></div><div><small>Reference</small><span>${safe(p.provider_reference||'—')}</span></div><div><small>Channel</small><span>${safe(p.channel||'—')}</span></div><div><small>Owner account</small><span>${safe(p.owner_id||p.user_id||'—')}</span></div><div><small>Workspace ID</small><span>${safe(p.business_id||'—')}</span></div></div></article>`}).join('');
+  $('transactionList').innerHTML=items.map(p=>{const state=String(p.status||'unknown');return `<article class="request"><div class="row between"><div><h3>${safe(p.business_name||'Unknown workspace')}</h3><div class="muted">${safe(String(p.plan||'—').toUpperCase())} · ${safe(p.provider||'—')}</div></div><span class="pill ${safe(state)}">${safe(state)}</span></div><div class="meta"><div><small>Environment</small><span>${safe(String(p.environment||'unknown').toUpperCase())}</span></div><div><small>Amount</small><span>${safe(money(p.amount_kobo))}</span></div><div><small>Payment date</small><span>${safe(fmt(p.paid_at||p.created_at))}</span></div><div><small>Reference</small><span>${safe(p.provider_reference||'—')}</span></div><div><small>Channel</small><span>${safe(p.channel||'—')}</span></div><div><small>Owner account</small><span>${safe(p.owner_id||p.user_id||'—')}</span></div><div><small>Workspace ID</small><span>${safe(p.business_id||'—')}</span></div></div></article>`}).join('');
  }
  $('showRequestsBtn').addEventListener('click',()=>{$('requestsView').classList.remove('hidden');$('businessesView').classList.add('hidden');$('billingView').classList.add('hidden')});
  $('showBusinessesBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.remove('hidden');$('billingView').classList.add('hidden');if(!businessRows.length)loadBusinesses()});
  $('showBillingBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.add('hidden');$('billingView').classList.remove('hidden');if(!billingData.subscriptions.length&&!billingData.payments.length)loadBilling()});
  $('refreshBusinessesBtn').addEventListener('click',loadBusinesses);$('businessSearch').addEventListener('input',renderBusinesses);
- $('refreshBillingBtn').addEventListener('click',loadBilling);$('subscriptionSearch').addEventListener('input',renderSubscriptions);$('subscriptionFilter').addEventListener('change',renderSubscriptions);$('transactionSearch').addEventListener('input',renderTransactions);$('transactionFilter').addEventListener('change',renderTransactions);
+ $('refreshBillingBtn').addEventListener('click',loadBilling);$('subscriptionSearch').addEventListener('input',renderSubscriptions);$('subscriptionFilter').addEventListener('change',renderSubscriptions);$('transactionSearch').addEventListener('input',renderTransactions);$('transactionFilter').addEventListener('change',renderTransactions);$('environmentFilter').addEventListener('change',renderTransactions);
  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;hide($('loginMessage'));try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enterConsole(data.user)}catch(err){show($('loginMessage'),err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
  $('signOutBtn').addEventListener('click',async()=>{await db.auth.signOut();signedInUser=null;rows=[];setSignedOut('You have signed out.')});
  $('refreshBtn').addEventListener('click',loadRequests);$('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
  $('requestList').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b)updateRequest(b.dataset.id,b.dataset.action)});
- db.auth.getSession().then(async({data,error})=>{if(error)return; if(data.session){try{await enterConsole(data.session.user)}catch(err){await db.auth.signOut();setSignedOut('Administrator check failed: '+err.message)}}});
- })();
+ db.auth.getSession().then(async({data,error})=>{if(error)return; if(data.session){try{await enterConsole(data.session.user)}catch(err){await db.auth.signOut();setSignedOut('Administrator check failed: '+err.message)}});
+})();
 </script>
 </body></html>
