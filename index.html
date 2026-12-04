@@ -1117,6 +1117,34 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
 @media(max-width:720px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-grid{grid-template-columns:1fr}.analytics-wide{grid-column:auto}}
 @media(max-width:480px){.analytics-toolbar{align-items:flex-start;flex-direction:column}.analytics-range-label{width:100%}.analytics-range-label select{width:100%}.analytics-kpi{padding:13px}.analytics-kpi strong{font-size:24px}.analytics-card{padding:14px}}
 
+
+/* Business Payment Reports V1 */
+.payment-reports-toolbar{align-items:flex-end}
+.payment-report-kpis{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.payment-report-kpis .analytics-kpi strong{font-size:clamp(18px,2.4vw,25px);overflow-wrap:anywhere}
+.payment-report-grid{margin-bottom:18px}
+.report-breakdown{display:grid;gap:10px}
+.report-breakdown-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #292929}
+.report-breakdown-row:last-child{border-bottom:0}
+.report-breakdown-row strong{font-size:13px}
+.report-breakdown-row small{display:block;color:#999;font-size:11px;margin-top:3px}
+.report-breakdown-row .report-breakdown-value{text-align:right;font-size:13px;font-weight:700;white-space:nowrap}
+.payment-report-register{margin-top:18px}
+.payment-report-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin:12px 0 16px}
+.payment-report-filters label{display:grid;gap:6px;color:#aaa;font-size:11px;font-weight:700;letter-spacing:.3px}
+.payment-report-filters input,.payment-report-filters select{width:100%;min-width:0;padding:10px 11px;border:1px solid #444;border-radius:8px;background:#111;color:#eee;font:inherit;font-size:13px}
+.payment-report-table{display:grid;gap:0}
+.payment-report-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(110px,.8fr) minmax(110px,.8fr) minmax(90px,.7fr);gap:10px;align-items:center;padding:13px 8px;border-top:1px solid #292929;font-size:12px}
+.payment-report-row.header{color:#999;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;border-top:0}
+.payment-report-customer{font-weight:700;overflow-wrap:anywhere}
+.payment-report-meta{display:block;color:#999;font-size:11px;margin-top:4px;font-weight:400}
+.payment-report-amount{text-align:right;font-weight:700;white-space:nowrap}
+.payment-report-status{justify-self:start;border:1px solid #444;border-radius:20px;padding:4px 8px;font-size:10px;white-space:nowrap}
+.payment-report-status.status-successful{color:#9bd4a5;border-color:#356b43}
+.payment-report-status.status-pending,.payment-report-status.status-network_problem{color:#e4c17c;border-color:#806332}
+.payment-report-status.status-reversed{color:#bbb}
+.payment-report-status.status-declined{color:#e59a9a;border-color:#754343}
+@media(max-width:700px){.payment-report-filters{grid-template-columns:1fr}.payment-report-row.header{display:none}.payment-report-row{grid-template-columns:minmax(0,1fr) auto;gap:7px}.payment-report-row .payment-report-detail{grid-column:1}.payment-report-row .payment-report-amount{grid-column:2;grid-row:1}.payment-report-row .payment-report-status{grid-column:1;grid-row:2}.payment-report-row .payment-report-date{grid-column:2;grid-row:2;text-align:right;color:#999;font-size:11px}}
 </style>
 </head>
 <body>
@@ -1165,6 +1193,7 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
   <button onclick="showPage('billing',this)">Billing &amp; Payments</button>
   <button onclick="showPage('about',this)">About</button>
   <button onclick="showPage('account',this)">Account</button>
+  <button onclick="showPage('paymentReports',this)">Payment Reports</button>
   <button onclick="showPage('analytics',this)">Analytics</button>
 </nav>
 <main>
@@ -1453,6 +1482,53 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
 </section>
 
 
+<section id="paymentReports" class="page">
+  <div class="welcome analytics-welcome">
+    <small>BUSINESS FINANCIAL INSIGHTS</small>
+    <h1>Payment Reports</h1>
+    <p>Track payments received from your customers across this business workspace. VeloCRM subscription payments are excluded.</p>
+  </div>
+  <div class="analytics-toolbar payment-reports-toolbar">
+    <div><strong>Business payment overview</strong><span>Choose a period, then search or filter the transaction register.</span></div>
+    <label for="paymentReportRange" class="analytics-range-label">DATE RANGE
+      <select id="paymentReportRange" aria-label="Payment report date range">
+        <option value="today">Today</option>
+        <option value="7">Last 7 days</option>
+        <option value="30" selected>This month</option>
+        <option value="90">Last 90 days</option>
+        <option value="all">All time</option>
+      </select>
+    </label>
+  </div>
+  <div class="analytics-kpis payment-report-kpis">
+    <article class="analytics-kpi"><span>Successful revenue</span><strong id="reportSuccessfulRevenue">₦0.00</strong><small id="reportSuccessfulCount">0 successful payments</small></article>
+    <article class="analytics-kpi"><span>Pending amount</span><strong id="reportPendingAmount">₦0.00</strong><small id="reportPendingCount">0 pending payments</small></article>
+    <article class="analytics-kpi"><span>Reversed amount</span><strong id="reportReversedAmount">₦0.00</strong><small id="reportReversedCount">0 reversed payments</small></article>
+    <article class="analytics-kpi"><span>Declined amount</span><strong id="reportDeclinedAmount">₦0.00</strong><small id="reportDeclinedCount">0 declined payments</small></article>
+    <article class="analytics-kpi"><span>Network problem amount</span><strong id="reportNetworkAmount">₦0.00</strong><small id="reportNetworkCount">0 network-problem payments</small></article>
+  </div>
+  <div class="analytics-grid payment-report-grid">
+    <section class="analytics-card">
+      <div class="analytics-card-heading"><div><h2>Successful payments by method</h2><p>Revenue grouped by payment method</p></div><span class="analytics-card-mark">01</span></div>
+      <div id="reportMethodBreakdown" class="report-breakdown"></div>
+    </section>
+    <section class="analytics-card">
+      <div class="analytics-card-heading"><div><h2>Transaction status</h2><p>Amounts and counts by status</p></div><span class="analytics-card-mark">02</span></div>
+      <div id="reportStatusBreakdown" class="report-breakdown"></div>
+    </section>
+  </div>
+  <section class="analytics-card payment-report-register">
+    <div class="analytics-card-heading"><div><h2>Transaction register</h2><p id="reportRegisterCaption">All customer payments in the selected period</p></div><button type="button" id="exportPaymentReportBtn" class="secondary">Download CSV</button></div>
+    <div class="payment-report-filters">
+      <label>Search customer or description<input id="paymentReportSearch" type="search" placeholder="Search transactions…"></label>
+      <label>Payment status<select id="paymentReportStatus"><option value="all">All statuses</option><option value="successful">Successful</option><option value="pending">Pending</option><option value="reversed">Reversed</option><option value="declined">Declined</option><option value="network_problem">Network problem</option></select></label>
+      <label>Payment method<select id="paymentReportMethod"><option value="all">All methods</option><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option><option value="pos">POS</option><option value="other">Other</option></select></label>
+    </div>
+    <div id="paymentReportTable" class="payment-report-table" aria-live="polite"><p class="empty">Payment records will appear here.</p></div>
+  </section>
+  <p class="analytics-footnote">Successful revenue includes only transactions marked Successful. Pending, reversed, declined and network-problem transactions are reported separately and are not counted as revenue. Confirm network-interrupted payments with the payment provider before retrying.</p>
+</section>
+
 <section id="analytics" class="page">
   <div class="welcome analytics-welcome">
     <small>BUSINESS INSIGHTS</small>
@@ -1498,7 +1574,7 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
       <div id="analyticsTopCustomers"></div>
     </section>
   </div>
-  <p class="analytics-footnote">These insights use the customer, follow-up and interaction records already saved in this VeloCRM workspace. Revenue and payment analytics will be added when the separate business-customer transaction ledger is introduced. Subscription payments are not counted as business revenue.</p>
+  <p class="analytics-footnote">These insights use the customer, follow-up and interaction records already saved in this VeloCRM workspace. For customer payment totals and transaction details, open Payment Reports. VeloCRM subscription payments are not counted as business revenue.</p>
 </section>
 
 <section id="account" class="page">
@@ -1716,7 +1792,7 @@ function downloadPaymentReceipt(id){
 async function loadCustomers(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customers").select("id,business_id,name,phone,email,created_at").eq("business_id",currentBusiness.id).order("created_at",{ascending:false});if(error)throw error;customers=data||[];renderAnalytics();if(selectedCustomerId&&!customers.some(c=>c.id===selectedCustomerId)){selectedCustomerId=null;editingCustomer=false}renderCustomers()}
 async function loadFollowUps(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("follow_ups").select("id,customer_id,note,due_at,status,customers!inner(name,business_id)").eq("customers.business_id",currentBusiness.id).order("due_at",{ascending:true});if(error)throw error;followUps=data||[];renderFollowUps();renderCustomerDetails();renderAnalytics()}
 async function loadInteractions(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("interactions").select("id,customer_id,note,channel,created_at,customers!inner(name,business_id)").eq("customers.business_id",currentBusiness.id).order("created_at",{ascending:false});if(error)throw error;interactions=data||[];renderInteractions();renderCustomerDetails();renderAnalytics()}
-async function loadCustomerTransactions(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customer_transactions").select("id,business_id,customer_id,amount,payment_method,status,description,payment_date,created_at").eq("business_id",currentBusiness.id).order("payment_date",{ascending:false});if(error)throw error;customerTransactions=data||[];renderCustomerDetails();renderCustomerTransactionSummary()}
+async function loadCustomerTransactions(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customer_transactions").select("id,business_id,customer_id,amount,payment_method,status,description,payment_date,created_at").eq("business_id",currentBusiness.id).order("payment_date",{ascending:false});if(error)throw error;customerTransactions=data||[];renderCustomerDetails();renderCustomerTransactionSummary();renderPaymentReports()}
 function syncInteractionCustomerPicker(){
   const select=document.getElementById("interactionCustomer"),label=document.getElementById("interactionCustomerLabel"),menu=document.getElementById("interactionCustomerMenu");
   if(!select||!label||!menu)return;
@@ -2369,6 +2445,65 @@ function renderAnalytics(){
  const topNode=document.getElementById("analyticsTopCustomers");
  if(topNode)topNode.innerHTML=top.length?top.map((item,index)=>`<div class="analytics-customer-row"><div style="min-width:0"><div class="analytics-customer-name">${index+1}. ${escapeHTML(item.name)}</div><div class="analytics-customer-detail">Recorded customer conversations</div></div><span class="analytics-customer-count">${item.count} interaction${item.count===1?"":"s"}</span></div>`).join(""):'<div class="analytics-empty">Customer engagement rankings will appear after interactions are recorded.</div>';
 }
+const PAYMENT_REPORT_RANGE_STORAGE_KEY="velo_payment_report_date_range";
+const PAYMENT_REPORT_STATUS_ORDER=["successful","pending","reversed","declined","network_problem"];
+function getPaymentReportWindow(){
+ const range=document.getElementById("paymentReportRange")?.value||"30";
+ const now=new Date();let start=null;
+ if(range==="today")start=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ else if(range==="7")start=new Date(now.getTime()-7*86400000);
+ else if(range==="30")start=new Date(now.getFullYear(),now.getMonth(),1);
+ else if(range==="90")start=new Date(now.getTime()-90*86400000);
+ return {range,start,now};
+}
+function paymentReportRecordsInRange(){
+ const windowInfo=getPaymentReportWindow();
+ return customerTransactions.filter(item=>{const time=new Date(item.payment_date||item.created_at).getTime();return Number.isFinite(time)&&(!windowInfo.start||time>=windowInfo.start.getTime())&&time<=windowInfo.now.getTime()});
+}
+function renderPaymentReports(){
+ const root=document.getElementById("paymentReports");if(!root)return;
+ const records=paymentReportRecordsInRange();
+ const sumStatus=status=>records.filter(item=>item.status===status).reduce((sum,item)=>sum+Number(item.amount||0),0);
+ const countStatus=status=>records.filter(item=>item.status===status).length;
+ const set=(id,value)=>{const node=document.getElementById(id);if(node)node.textContent=String(value)};
+ set("reportSuccessfulRevenue",formatCustomerPaymentAmount(sumStatus("successful")));
+ set("reportSuccessfulCount",countStatus("successful")+" successful payments");
+ set("reportPendingAmount",formatCustomerPaymentAmount(sumStatus("pending")));set("reportPendingCount",countStatus("pending")+" pending payments");
+ set("reportReversedAmount",formatCustomerPaymentAmount(sumStatus("reversed")));set("reportReversedCount",countStatus("reversed")+" reversed payments");
+ set("reportDeclinedAmount",formatCustomerPaymentAmount(sumStatus("declined")));set("reportDeclinedCount",countStatus("declined")+" declined payments");
+ set("reportNetworkAmount",formatCustomerPaymentAmount(sumStatus("network_problem")));set("reportNetworkCount",countStatus("network_problem")+" network-problem payments");
+ const methods=["cash","bank_transfer","pos","other"].map(method=>{const rows=records.filter(item=>item.status==="successful"&&item.payment_method===method);return {method,count:rows.length,total:rows.reduce((sum,item)=>sum+Number(item.amount||0),0)}});
+ const methodNode=document.getElementById("reportMethodBreakdown");if(methodNode)methodNode.innerHTML=methods.map(item=>`<div class="report-breakdown-row"><div><strong>${escapeHTML(paymentMethodLabel(item.method))}</strong><small>${item.count} successful ${item.count===1?"payment":"payments"}</small></div><div class="report-breakdown-value">${formatCustomerPaymentAmount(item.total)}</div></div>`).join("");
+ const statusNode=document.getElementById("reportStatusBreakdown");if(statusNode)statusNode.innerHTML=PAYMENT_REPORT_STATUS_ORDER.map(status=>`<div class="report-breakdown-row"><div><strong>${escapeHTML(paymentStatusLabel(status))}</strong><small>${countStatus(status)} ${countStatus(status)===1?"transaction":"transactions"}</small></div><div class="report-breakdown-value">${formatCustomerPaymentAmount(sumStatus(status))}</div></div>`).join("");
+ renderPaymentReportRegister(records);
+}
+function getFilteredPaymentReportRecords(){
+ const records=paymentReportRecordsInRange();
+ const search=(document.getElementById("paymentReportSearch")?.value||"").trim().toLowerCase();
+ const status=document.getElementById("paymentReportStatus")?.value||"all";
+ const method=document.getElementById("paymentReportMethod")?.value||"all";
+ return records.filter(item=>{const customer=customers.find(c=>c.id===item.customer_id);const haystack=[customer?.name||"Unknown customer",item.description||"",item.id||""].join(" ").toLowerCase();return (!search||haystack.includes(search))&&(status==="all"||item.status===status)&&(method==="all"||item.payment_method===method)});
+}
+function renderPaymentReportRegister(periodRecords){
+ const node=document.getElementById("paymentReportTable");if(!node)return;
+ const records=getFilteredPaymentReportRecords();
+ const caption=document.getElementById("reportRegisterCaption");if(caption)caption.textContent=records.length+" of "+periodRecords.length+" transactions in the selected period";
+ if(!records.length){node.innerHTML='<p class="empty">No payment transactions match these filters.</p>';return}
+ const rows=records.map(item=>{const customer=customers.find(c=>c.id===item.customer_id);const name=customer?.name||"Unknown customer";return `<article class="payment-report-row"><div class="payment-report-customer">${escapeHTML(name)}<span class="payment-report-meta">${escapeHTML(paymentMethodLabel(item.payment_method))}${item.description?" · "+escapeHTML(item.description):""}</span></div><div class="payment-report-amount">${formatCustomerPaymentAmount(item.amount)}</div><div class="payment-report-status status-${escapeHTML(item.status)}">${escapeHTML(paymentStatusLabel(item.status))}</div><div class="payment-report-date">${escapeHTML(formatDate(item.payment_date||item.created_at))}</div></article>`}).join("");
+ node.innerHTML='<div class="payment-report-row header"><div>Customer / details</div><div class="payment-report-amount">Amount</div><div>Status</div><div>Date</div></div>'+rows;
+}
+function exportPaymentReportCSV(){
+ const records=getFilteredPaymentReportRecords();if(!records.length){showMessage(document.getElementById("authMessage"),"There are no transactions matching the current filters to export.","error");return}
+ const quote=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
+ const lines=[["Customer","Amount (NGN)","Payment method","Status","Description","Payment date"].map(quote).join(",")];
+ records.forEach(item=>{const customer=customers.find(c=>c.id===item.customer_id);lines.push([customer?.name||"Unknown customer",Number(item.amount||0),paymentMethodLabel(item.payment_method),paymentStatusLabel(item.status),item.description||"",item.payment_date||item.created_at].map(quote).join(","))});
+ const blob=new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="VeloCRM-payment-report-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+}
+try{const savedRange=localStorage.getItem(PAYMENT_REPORT_RANGE_STORAGE_KEY);const rangeNode=document.getElementById("paymentReportRange");if(savedRange&&rangeNode&&Array.from(rangeNode.options).some(option=>option.value===savedRange))rangeNode.value=savedRange}catch(error){}
+document.getElementById("paymentReportRange").addEventListener("change",()=>{try{localStorage.setItem(PAYMENT_REPORT_RANGE_STORAGE_KEY,document.getElementById("paymentReportRange").value)}catch(error){}renderPaymentReports()});
+["paymentReportSearch","paymentReportStatus","paymentReportMethod"].forEach(id=>{const node=document.getElementById(id);node.addEventListener(id==="paymentReportSearch"?"input":"change",()=>renderPaymentReportRegister(paymentReportRecordsInRange()))});
+document.getElementById("exportPaymentReportBtn").addEventListener("click",exportPaymentReportCSV);
+
 const analyticsRangeNode=document.getElementById("analyticsRange");
 const ANALYTICS_RANGE_STORAGE_KEY="velo_analytics_date_range";
 try{
@@ -2383,7 +2518,7 @@ analyticsRangeNode.addEventListener("change",()=>{
 function showPage(id,button){
  if(id==="addCustomer"&&workspaceReadOnly){id="billing";button=document.querySelector('nav button[onclick*="showPage(\'billing"]');const notice=document.getElementById("paymentHistoryMessage");if(notice)showMessage(notice,"Your subscription has expired. Choose a plan above to restore full access.","error")}
  document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(navButton=>navButton.classList.remove("active"));if(button)button.classList.add("active");
- if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="analytics"){renderAnalytics()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable");loadAccountDeletionRequest()}
+ if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="analytics"){renderAnalytics()}if(id==="paymentReports"){renderPaymentReports()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable");loadAccountDeletionRequest()}
 }
 const signOutDialog=document.getElementById("signOutDialog");
 const deleteRequestDialog=document.getElementById("deleteRequestDialog");
