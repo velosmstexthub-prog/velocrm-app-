@@ -2225,7 +2225,7 @@ function getAnalyticsWindow(){
  const now=new Date();
  const start=new Date(now);
  if(range!=="all")start.setDate(start.getDate()-Number(range)+1);
- else start.setMonth(start.getMonth()-5,1);
+ else start.setTime(0);
  start.setHours(0,0,0,0);
  return {range,start,now};
 }
@@ -2265,7 +2265,10 @@ function renderAnalytics(){
  const windowInfo=getAnalyticsWindow(),range=windowInfo.range;
  const newCustomers=customers.filter(item=>analyticsInWindow(item.created_at,windowInfo));
  const periodInteractions=interactions.filter(item=>analyticsInWindow(item.created_at,windowInfo));
- const periodFollowUps=followUps.filter(item=>analyticsInWindow(item.due_at,windowInfo));
+ const periodFollowUps=followUps.filter(item=>{
+  const dueTime=new Date(item.due_at).getTime();
+  return Number.isFinite(dueTime)&&dueTime>=windowInfo.start.getTime()&&(range==="all"||dueTime<=windowInfo.now.getTime());
+ });
  const activeCustomerIds=new Set(periodInteractions.map(item=>item.customer_id).filter(Boolean));
  const now=windowInfo.now.getTime();
  const completed=periodFollowUps.filter(item=>(item.status||"pending").toLowerCase()==="completed");
@@ -2297,7 +2300,16 @@ function renderAnalytics(){
  const topNode=document.getElementById("analyticsTopCustomers");
  if(topNode)topNode.innerHTML=top.length?top.map((item,index)=>`<div class="analytics-customer-row"><div style="min-width:0"><div class="analytics-customer-name">${index+1}. ${escapeHTML(item.name)}</div><div class="analytics-customer-detail">Recorded customer conversations</div></div><span class="analytics-customer-count">${item.count} interaction${item.count===1?"":"s"}</span></div>`).join(""):'<div class="analytics-empty">Customer engagement rankings will appear after interactions are recorded.</div>';
 }
-document.getElementById("analyticsRange").addEventListener("change",renderAnalytics);
+const analyticsRangeNode=document.getElementById("analyticsRange");
+const ANALYTICS_RANGE_STORAGE_KEY="velo_analytics_date_range";
+try{
+ const savedAnalyticsRange=localStorage.getItem(ANALYTICS_RANGE_STORAGE_KEY);
+ if(savedAnalyticsRange&&Array.from(analyticsRangeNode.options).some(option=>option.value===savedAnalyticsRange)){analyticsRangeNode.value=savedAnalyticsRange}
+}catch(error){}
+analyticsRangeNode.addEventListener("change",()=>{
+ try{localStorage.setItem(ANALYTICS_RANGE_STORAGE_KEY,analyticsRangeNode.value)}catch(error){}
+ renderAnalytics();
+});
 
 function showPage(id,button){
  if(id==="addCustomer"&&workspaceReadOnly){id="billing";button=document.querySelector('nav button[onclick*="showPage(\'billing"]');const notice=document.getElementById("paymentHistoryMessage");if(notice)showMessage(notice,"Your subscription has expired. Choose a plan above to restore full access.","error")}
