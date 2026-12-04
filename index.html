@@ -160,6 +160,37 @@ footer{padding:25px;text-align:center;border-top:1px solid #292929;color:#777;fo
 .timeline-item .tag{font-size:11px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}main{padding-top:40px}}
 
+
+/* Customer payment history */
+#customers #customerDetails .customer-payment-history{margin-top:22px;padding-top:18px;border-top:1px solid #353535}
+.customer-payment-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.customer-payment-heading h3{font-size:16px;margin-bottom:5px}
+.customer-payment-heading button{min-height:38px;padding:8px 12px;border:1px solid #777;border-radius:7px;background:#d7d7d7;color:#111;font-size:12px;font-weight:700}
+.customer-payment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.customer-payment-summary>div{min-width:0;padding:11px;border:1px solid #353535;border-radius:8px;background:#101010}
+.customer-payment-summary span{display:block;color:#999;font-size:10px;line-height:1.4}
+.customer-payment-summary strong{display:block;margin-top:6px;color:#eee;font-size:14px;overflow-wrap:anywhere}
+.customer-payment-form{margin:14px 0;padding:15px;border:1px solid #444;border-radius:9px;background:#101010}
+.customer-payment-form h4{margin:0 0 12px;font-size:14px}
+.customer-payment-form label{display:block;margin:10px 0 5px;color:#bbb;font-size:11px}
+.customer-payment-form input,.customer-payment-form select{width:100%;min-height:42px;padding:10px;border:1px solid #454545;border-radius:7px;background:#191919;color:#eee;font:inherit;font-size:13px}
+.customer-payment-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.optional-label{color:#888;font-weight:400}
+.customer-payment-row{padding:13px 0;border-bottom:1px solid #303030}
+.customer-payment-row:last-child{border-bottom:0}
+.customer-payment-main{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.customer-payment-main>strong{font-size:15px}
+.customer-payment-row p{margin:5px 0;color:#bbb;font-size:12px;overflow-wrap:anywhere}
+.customer-payment-row small{color:#888;font-size:10px}
+.customer-payment-status{display:inline-flex;margin:0;padding:3px 8px;border:1px solid #666;border-radius:20px;font-size:10px;color:#ddd;white-space:nowrap}
+.customer-payment-status.status-successful{border-color:#547b5c;color:#bfe8c6}
+.customer-payment-status.status-pending,.customer-payment-status.status-network_problem{border-color:#9a8047;color:#f0d59b}
+.customer-payment-status.status-reversed,.customer-payment-status.status-declined{border-color:#9b5555;color:#ffbaba}
+@media(max-width:420px){.customer-payment-summary{grid-template-columns:1fr 1fr}.customer-payment-summary>div:first-child{grid-column:1/-1}.customer-payment-form-grid{grid-template-columns:1fr}}
+html[data-theme="light"] #customers #customerDetails .customer-payment-form,
+html[data-theme="light"] #customers #customerDetails .customer-payment-summary>div{background:var(--vc-surface);color:var(--vc-text);border-color:var(--vc-border)}
+html[data-theme="light"] .customer-payment-form input,html[data-theme="light"] .customer-payment-form select{background:var(--vc-surface);color:var(--vc-text);border-color:var(--vc-border)}
+
 /* Getting Started onboarding guide */
 .getting-started-wrap{max-width:780px;margin:18px auto 0}
 .getting-started-intro{padding:18px;margin-bottom:14px;border:1px solid #454545;border-radius:11px;background:linear-gradient(145deg,#1b1b1b,#101010)}
@@ -1514,7 +1545,7 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
 const VELO_SUPABASE_URL = "https://fvfmtdvzmcrojhdckvhe.supabase.co";
 const VELO_SUPABASE_KEY = "sb_publishable_9wGu3S-3qBJLrBYNAj_mgQ_ARyLUAMS";
 const veloSupabase = window.supabase.createClient(VELO_SUPABASE_URL, VELO_SUPABASE_KEY);
-let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,workspaceReadOnly=true,customers=[],followUps=[],interactions=[],paymentTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all",ownedBusinesses=[],workspaceStatuses={};
+let authMode="login",authView="login",recoveryMode=false,currentUser=null,currentBusiness=null,currentSubscription=null,workspaceReadOnly=true,customers=[],followUps=[],interactions=[],paymentTransactions=[],customerTransactions=[],selectedCustomerId=null,editingCustomer=false,editingInteractionId=null,customerFilter="all",ownedBusinesses=[],workspaceStatuses={};
 const authScreen=document.getElementById("authScreen"),appShell=document.getElementById("appShell"),authMessage=document.getElementById("authMessage"),customerDetails=document.getElementById("customerDetails"),customerActionMessage=document.getElementById("customerActionMessage");
 function confirmVeloCRM({title="Are you sure?",message="This action cannot be undone.",confirmText="Delete"}={}){
  return new Promise(resolve=>{const overlay=document.getElementById("veloConfirmOverlay"),titleEl=document.getElementById("veloConfirmTitle"),messageEl=document.getElementById("veloConfirmText"),cancel=document.getElementById("veloConfirmCancel"),accept=document.getElementById("veloConfirmAccept");let settled=false;const finish=value=>{if(settled)return;settled=true;overlay.classList.remove("show");overlay.setAttribute("aria-hidden","true");cancel.removeEventListener("click",onCancel);accept.removeEventListener("click",onAccept);overlay.removeEventListener("click",onBackdrop);document.removeEventListener("keydown",onKey);resolve(value)};const onCancel=()=>finish(false),onAccept=()=>finish(true),onBackdrop=e=>{if(e.target===overlay)finish(false)},onKey=e=>{if(e.key==="Escape")finish(false);if(e.key==="Enter")finish(true)};titleEl.textContent=title;messageEl.textContent=message;accept.textContent=confirmText;cancel.addEventListener("click",onCancel);accept.addEventListener("click",onAccept);overlay.addEventListener("click",onBackdrop);document.addEventListener("keydown",onKey);overlay.classList.add("show");overlay.setAttribute("aria-hidden","false");cancel.focus()});
@@ -1547,7 +1578,7 @@ async function openWorkspace(user){
   currentBusiness=ownedBusinesses.find(b=>b.id===savedWorkspaceId)||ownedBusinesses.find(b=>["trial","active"].includes(workspaceStatuses[b.id]))||ownedBusinesses[0];
   localStorage.setItem("velocrm_workspace_"+user.id,currentBusiness.id);
   renderWorkspaceIdentity();
-  await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await handlePaystackReturn();
+  await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await loadCustomerTransactions();await handlePaystackReturn();
  }catch(error){document.getElementById("customerList").innerHTML="";showPage("customers",document.querySelectorAll("nav button")[2]);const message=document.createElement("p");message.className="notice error";message.textContent="We signed you in, but could not load your business data: "+(error.message||"Database access error")+". Please tell your VeloAxis setup assistant this exact message.";document.getElementById("customerList").appendChild(message)}
 }
 function renderWorkspaceIdentity(){
@@ -1559,8 +1590,8 @@ function renderWorkspaceIdentity(){
 }
 async function switchBusinessWorkspace(businessId){
  const nextBusiness=ownedBusinesses.find(b=>b.id===businessId);if(!nextBusiness||nextBusiness.id===currentBusiness?.id)return;
- currentBusiness=nextBusiness;localStorage.setItem("velocrm_workspace_"+currentUser.id,nextBusiness.id);currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;renderWorkspaceIdentity();
- try{await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();showPage("dashboard",document.querySelectorAll("nav button")[0])}catch(error){showMessage(authMessage,"We couldn't load this workspace: "+(error.message||"Please try again."),"error")}
+ currentBusiness=nextBusiness;localStorage.setItem("velocrm_workspace_"+currentUser.id,nextBusiness.id);currentSubscription=null;customers=[];followUps=[];interactions=[];paymentTransactions=[];customerTransactions=[];selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;renderWorkspaceIdentity();
+ try{await loadBusinessSubscription();await loadPaymentTransactions();await loadCustomers();await loadFollowUps();await loadInteractions();await loadCustomerTransactions();showPage("dashboard",document.querySelectorAll("nav button")[0])}catch(error){showMessage(authMessage,"We couldn't load this workspace: "+(error.message||"Please try again."),"error")}
 }
 const VELOCRM_PLAN_LABELS={basic:"Basic",growth:"Growth",business:"Business"};
 async function startPaystackCheckout(plan){
@@ -1685,6 +1716,7 @@ function downloadPaymentReceipt(id){
 async function loadCustomers(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customers").select("id,business_id,name,phone,email,created_at").eq("business_id",currentBusiness.id).order("created_at",{ascending:false});if(error)throw error;customers=data||[];renderAnalytics();if(selectedCustomerId&&!customers.some(c=>c.id===selectedCustomerId)){selectedCustomerId=null;editingCustomer=false}renderCustomers()}
 async function loadFollowUps(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("follow_ups").select("id,customer_id,note,due_at,status,customers!inner(name,business_id)").eq("customers.business_id",currentBusiness.id).order("due_at",{ascending:true});if(error)throw error;followUps=data||[];renderFollowUps();renderCustomerDetails();renderAnalytics()}
 async function loadInteractions(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("interactions").select("id,customer_id,note,channel,created_at,customers!inner(name,business_id)").eq("customers.business_id",currentBusiness.id).order("created_at",{ascending:false});if(error)throw error;interactions=data||[];renderInteractions();renderCustomerDetails();renderAnalytics()}
+async function loadCustomerTransactions(){if(!currentBusiness)return;const {data,error}=await veloSupabase.from("customer_transactions").select("id,business_id,customer_id,amount,payment_method,status,description,payment_date,created_at").eq("business_id",currentBusiness.id).order("payment_date",{ascending:false});if(error)throw error;customerTransactions=data||[];renderCustomerDetails();renderCustomerTransactionSummary()}
 function syncInteractionCustomerPicker(){
   const select=document.getElementById("interactionCustomer"),label=document.getElementById("interactionCustomerLabel"),menu=document.getElementById("interactionCustomerMenu");
   if(!select||!label||!menu)return;
@@ -2118,15 +2150,33 @@ function whatsappChatUrl(phone){
  else if(digits.length===10)digits="234"+digits;
  return "https://wa.me/"+digits;
 }
+function formatCustomerPaymentAmount(value){return new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value||0));}
+function paymentMethodLabel(value){return ({cash:"Cash",bank_transfer:"Bank Transfer",pos:"POS",other:"Other"})[value]||"Other";}
+function paymentStatusLabel(value){return ({successful:"Successful",pending:"Pending",reversed:"Reversed",declined:"Declined",network_problem:"Network problem"})[value]||"Unknown";}
+function renderCustomerPaymentHistory(customerId){
+ const records=customerTransactions.filter(item=>item.customer_id===customerId);
+ const successful=records.filter(item=>item.status==="successful");
+ const total=successful.reduce((sum,item)=>sum+Number(item.amount||0),0);
+ const pending=records.filter(item=>item.status==="pending").length;
+ const recordButton=workspaceReadOnly?"":'<button type="button" data-action="toggle-payment-form">＋ Record Payment</button>';
+ const rows=records.length?records.map(item=>`<article class="customer-payment-row"><div class="customer-payment-main"><strong>${formatCustomerPaymentAmount(item.amount)}</strong><span class="customer-payment-status status-${escapeHTML(item.status)}">${escapeHTML(paymentStatusLabel(item.status))}</span></div><p>${escapeHTML(paymentMethodLabel(item.payment_method))}${item.description?" · "+escapeHTML(item.description):""}</p><small>${escapeHTML(formatDate(item.payment_date))}</small></article>`).join(""):'<p class="empty">No payments have been recorded for this customer yet.</p>';
+ return `<section class="customer-payment-history"><div class="customer-payment-heading"><div><h3>Payment History</h3><p class="activity-timeline-intro">Payments received by your business from this customer. Separate from your VeloCRM subscription.</p></div>${recordButton}</div><div class="customer-payment-summary"><div><span>Successful payments</span><strong>${formatCustomerPaymentAmount(total)}</strong></div><div><span>Transactions</span><strong>${records.length}</strong></div><div><span>Pending</span><strong>${pending}</strong></div></div><form id="customerPaymentForm" class="customer-payment-form" style="display:none"><h4>Record a customer payment</h4><label for="customerPaymentAmount">Amount (₦)</label><input id="customerPaymentAmount" type="number" min="0.01" step="0.01" required placeholder="e.g. 250000"><div class="customer-payment-form-grid"><div><label for="customerPaymentMethod">Payment method</label><select id="customerPaymentMethod" required><option value="cash">Cash</option><option value="bank_transfer">Bank Transfer</option><option value="pos">POS</option><option value="other">Other</option></select></div><div><label for="customerPaymentStatus">Status</label><select id="customerPaymentStatus" required><option value="successful">Successful</option><option value="pending">Pending</option><option value="reversed">Reversed</option><option value="declined">Declined</option><option value="network_problem">Network problem</option></select></div></div><label for="customerPaymentDate">Payment date and time</label><input id="customerPaymentDate" type="datetime-local" required><label for="customerPaymentDescription">Description <span class="optional-label">Optional</span></label><input id="customerPaymentDescription" type="text" maxlength="300" placeholder="e.g. Purchase of a Samsung phone"><div class="detail-actions"><button id="saveCustomerPaymentBtn" type="submit">Save Payment</button><button type="button" class="secondary" data-action="cancel-payment-form">Cancel</button></div><p id="customerPaymentMessage" class="notice" style="display:none" role="status" aria-live="polite"></p></form><div class="customer-payment-list">${rows}</div></section>`;
+}
+function renderCustomerTransactionSummary(){
+ const node=document.getElementById("customerTransactionSummary");if(!node)return;
+ const successful=customerTransactions.filter(item=>item.status==="successful");
+ node.textContent=formatCustomerPaymentAmount(successful.reduce((sum,item)=>sum+Number(item.amount||0),0));
+}
+function setDefaultCustomerPaymentDate(){const input=document.getElementById("customerPaymentDate");if(!input)return;const now=new Date();const local=new Date(now.getTime()-now.getTimezoneOffset()*60000);input.value=local.toISOString().slice(0,16);}
 function renderCustomerDetails(){
  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer){customerDetails.style.display="none";customerDetails.innerHTML="";return}customerDetails.style.display="block";
  if(editingCustomer)customerDetails.innerHTML=`<h2>Edit Customer</h2><p class="empty">Update this customer's information, then save your changes.</p><form id="editCustomerForm"><label for="editName">Customer name</label><input id="editName" name="name" required maxlength="150" value="${escapeHTML(customer.name)}"><label for="editPhone">Phone number</label><input id="editPhone" name="phone" type="tel" value="${escapeHTML(customer.phone||"")}"><label for="editEmail">Customer email</label><input id="editEmail" name="email" type="email" value="${escapeHTML(customer.email||"")}"><div class="detail-actions"><button id="updateCustomerBtn" type="submit">Save Changes</button><button type="button" class="secondary" data-action="cancel-edit">Cancel</button></div></form>`;
- else customerDetails.innerHTML=`<small class="tag">CUSTOMER DETAILS</small><h2 style="margin:8px 0 14px">${escapeHTML(customer.name)}</h2><div class="detail-line"><span class="detail-label">Phone number</span>${escapeHTML(customer.phone||"Not provided")}</div><div class="detail-line"><span class="detail-label">Email address</span>${escapeHTML(customer.email||"Not provided")}</div><div class="profile-contact-links">${customer.phone?`<a class="profile-contact-link" href="tel:${escapeHTML(customer.phone)}">Call customer</a><a class="profile-contact-link whatsapp-contact-link" href="${whatsappChatUrl(customer.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp customer</a>`:""}${customer.email?`<a class="profile-contact-link" href="mailto:${escapeHTML(customer.email)}">Send email</a>`:""}</div><p class="customer-since">Customer added: ${escapeHTML(customer.created_at?formatDate(customer.created_at):"Date unavailable")}</p><div class="detail-actions">${workspaceReadOnly?"":'<button type="button" data-action="schedule-followup">＋ Schedule Follow-up</button><button type="button" data-action="record-interaction">＋ Record Interaction</button><button type="button" data-action="edit">Edit Customer</button><button type="button" class="danger" data-action="delete">Delete Customer</button>'}<button type="button" class="secondary" data-action="close-details">Close</button></div>${renderCustomerSummary(customer.id)}${renderCustomerTimeline(customer.id)}`
+ else customerDetails.innerHTML=`<small class="tag">CUSTOMER DETAILS</small><h2 style="margin:8px 0 14px">${escapeHTML(customer.name)}</h2><div class="detail-line"><span class="detail-label">Phone number</span>${escapeHTML(customer.phone||"Not provided")}</div><div class="detail-line"><span class="detail-label">Email address</span>${escapeHTML(customer.email||"Not provided")}</div><div class="profile-contact-links">${customer.phone?`<a class="profile-contact-link" href="tel:${escapeHTML(customer.phone)}">Call customer</a><a class="profile-contact-link whatsapp-contact-link" href="${whatsappChatUrl(customer.phone)}" target="_blank" rel="noopener noreferrer">WhatsApp customer</a>`:""}${customer.email?`<a class="profile-contact-link" href="mailto:${escapeHTML(customer.email)}">Send email</a>`:""}</div><p class="customer-since">Customer added: ${escapeHTML(customer.created_at?formatDate(customer.created_at):"Date unavailable")}</p><div class="detail-actions">${workspaceReadOnly?"":'<button type="button" data-action="schedule-followup">＋ Schedule Follow-up</button><button type="button" data-action="record-interaction">＋ Record Interaction</button><button type="button" data-action="edit">Edit Customer</button><button type="button" class="danger" data-action="delete">Delete Customer</button>'}<button type="button" class="secondary" data-action="close-details">Close</button></div>${renderCustomerSummary(customer.id)}${renderCustomerPaymentHistory(customer.id)}${renderCustomerTimeline(customer.id)}`
 }
 document.getElementById("customerList").addEventListener("click",event=>{const button=event.target.closest("[data-action='view']");if(!button)return;selectedCustomerId=button.dataset.id;editingCustomer=false;clearMessage(customerActionMessage);renderCustomerDetails()});
 customerDetails.addEventListener("click",async event=>{
  const button=event.target.closest("[data-action]");if(!button)return;const action=button.dataset.action;if(workspaceReadOnly&&["edit","delete","schedule-followup","record-interaction"].includes(action))return;
- if(action==="edit"){editingCustomer=true;renderCustomerDetails()}else if(action==="cancel-edit"){editingCustomer=false;renderCustomerDetails()}else if(action==="close-details"){selectedCustomerId=null;editingCustomer=false;renderCustomerDetails()}else if(action==="schedule-followup"){showPage("followups",document.querySelectorAll("nav button")[4]);renderFollowupCustomerOptions();const select=document.getElementById("followupCustomer");if(select){select.value=selectedCustomerId;syncFollowupCustomerPicker()}}else if(action==="record-interaction"){showPage("interactions",document.querySelectorAll("nav button")[5]);renderInteractionCustomerOptions();const select=document.getElementById("interactionCustomer");if(select){select.value=selectedCustomerId;syncInteractionCustomerPicker()}}else if(action==="delete"){
+ if(action==="toggle-payment-form"){const form=document.getElementById("customerPaymentForm");if(form){form.style.display=form.style.display==="none"?"block":"none";if(form.style.display==="block")setDefaultCustomerPaymentDate()}}else if(action==="cancel-payment-form"){const form=document.getElementById("customerPaymentForm");if(form){form.reset();form.style.display="none";clearMessage(document.getElementById("customerPaymentMessage"))}}else if(action==="edit"){editingCustomer=true;renderCustomerDetails()}else if(action==="cancel-edit"){editingCustomer=false;renderCustomerDetails()}else if(action==="close-details"){selectedCustomerId=null;editingCustomer=false;renderCustomerDetails()}else if(action==="schedule-followup"){showPage("followups",document.querySelectorAll("nav button")[4]);renderFollowupCustomerOptions();const select=document.getElementById("followupCustomer");if(select){select.value=selectedCustomerId;syncFollowupCustomerPicker()}}else if(action==="record-interaction"){showPage("interactions",document.querySelectorAll("nav button")[5]);renderInteractionCustomerOptions();const select=document.getElementById("interactionCustomer");if(select){select.value=selectedCustomerId;syncInteractionCustomerPicker()}}else if(action==="delete"){
  const customer=customers.find(c=>c.id===selectedCustomerId);if(!customer)return;if(!await confirmVeloCRM({title:"Delete this customer?",message:"You are about to delete "+customer.name+". This action cannot be undone.",confirmText:"Delete customer"}))return;button.disabled=true;
  try{const {error}=await veloSupabase.from("customers").delete().eq("id",customer.id).eq("business_id",currentBusiness.id);if(error)throw error;selectedCustomerId=null;editingCustomer=false;await loadCustomers();await loadFollowUps();showMessage(customerActionMessage,"Customer deleted successfully.","success")}catch(error){showMessage(customerActionMessage,error.message||"Could not delete this customer.","error");button.disabled=false}
  }});
@@ -2134,6 +2184,25 @@ customerDetails.addEventListener("submit",async event=>{
  if(event.target.id!=="editCustomerForm")return;event.preventDefault();const button=document.getElementById("updateCustomerBtn"),customer=customers.find(c=>c.id===selectedCustomerId);if(!customer||!currentBusiness)return;
  const updatedCustomer={name:document.getElementById("editName").value.trim(),phone:document.getElementById("editPhone").value.trim()||null,email:document.getElementById("editEmail").value.trim()||null};if(!updatedCustomer.name){showMessage(customerActionMessage,"Customer name is required.","error");return}button.disabled=true;button.textContent="Saving...";
  try{const {data,error}=await veloSupabase.from("customers").update(updatedCustomer).eq("id",customer.id).eq("business_id",currentBusiness.id).select("id,business_id,name,phone,email,created_at").single();if(error)throw error;customers=customers.map(c=>c.id===data.id?data:c);editingCustomer=false;renderCustomers();showMessage(customerActionMessage,"Customer details updated successfully.","success")}catch(error){showMessage(customerActionMessage,error.message||"Could not update this customer.","error");button.disabled=false;button.textContent="Save Changes"}
+});
+customerDetails.addEventListener("submit",async event=>{
+ if(event.target.id!=="customerPaymentForm")return;
+ event.preventDefault();
+ if(workspaceReadOnly){showMessage(document.getElementById("customerPaymentMessage"),"Your subscription is read-only. Renew to record payments.","error");return;}
+ const customer=customers.find(item=>item.id===selectedCustomerId),form=event.target,message=document.getElementById("customerPaymentMessage"),button=document.getElementById("saveCustomerPaymentBtn");
+ if(!customer||!currentBusiness){showMessage(message,"Please select a customer in your current business workspace.","error");return;}
+ const amount=Number(document.getElementById("customerPaymentAmount").value),method=document.getElementById("customerPaymentMethod").value,status=document.getElementById("customerPaymentStatus").value,dateValue=document.getElementById("customerPaymentDate").value,description=document.getElementById("customerPaymentDescription").value.trim();
+ if(!Number.isFinite(amount)||amount<=0){showMessage(message,"Enter a payment amount greater than zero.","error");return;}
+ const paymentDate=new Date(dateValue);if(!dateValue||!Number.isFinite(paymentDate.getTime())){showMessage(message,"Choose a valid payment date and time.","error");return;}
+ button.disabled=true;button.textContent="Saving...";clearMessage(message);
+ try{
+  const record={business_id:currentBusiness.id,customer_id:customer.id,amount,payment_method:method,status,description:description||null,payment_date:paymentDate.toISOString()};
+  const {error}=await veloSupabase.from("customer_transactions").insert(record);if(error)throw error;
+  await loadCustomerTransactions();
+  showMessage(customerActionMessage,"Customer payment recorded successfully.","success");
+  const refreshedForm=document.getElementById("customerPaymentForm");if(refreshedForm){refreshedForm.reset();refreshedForm.style.display="none";}
+ }catch(error){showMessage(message,error.message||"Could not record this payment. Please try again.","error");}
+ finally{const currentButton=document.getElementById("saveCustomerPaymentBtn");if(currentButton){currentButton.disabled=false;currentButton.textContent="Save Payment";}}
 });
 document.getElementById("customerForm").addEventListener("submit",async function(event){
  event.preventDefault();if(workspaceReadOnly){showMessage(document.getElementById("customerMessage"),"Your subscription has expired. Renew to add customers.","error");return}const message=document.getElementById("customerMessage"),button=document.getElementById("saveCustomerBtn");clearMessage(message);if(!currentBusiness){showMessage(message,"Your business workspace is not ready. Please sign out and log in again.","error");return}button.disabled=true;button.textContent="Saving...";
@@ -2324,7 +2393,7 @@ document.getElementById("signOutBtn").addEventListener("click",function(){docume
 document.getElementById("cancelSignOutBtn").addEventListener("click",()=>closeAccountDialog(signOutDialog));
 document.getElementById("confirmSignOutBtn").addEventListener("click",async function(){
  const button=this,errorBox=document.getElementById("signOutDialogError");button.disabled=true;button.textContent="Signing out...";errorBox.style.display="none";
- try{const {error}=await veloSupabase.auth.signOut();if(error)throw error;closeAccountDialog(signOutDialog);currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")}
+ try{const {error}=await veloSupabase.auth.signOut();if(error)throw error;closeAccountDialog(signOutDialog);currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];customerTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";document.getElementById("authForm").reset();setAuthMode("login")}
  catch(error){errorBox.textContent=error.message||"Could not sign out. Please try again.";errorBox.style.display="block"}
  finally{button.disabled=false;button.textContent="Yes, sign out"}
 });
@@ -2357,7 +2426,7 @@ document.getElementById("confirmDeleteRequestBtn").addEventListener("click",asyn
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(signOutDialog.classList.contains("open"))closeAccountDialog(signOutDialog);if(deleteRequestDialog.classList.contains("open"))closeAccountDialog(deleteRequestDialog)}});
 
 async function startApp(){const {data,error}=await veloSupabase.auth.getSession();if(error){showMessage(authMessage,"We couldn't check your sign-in session. Refresh the page and try again.","error");return}if(data.session?.user&&!recoveryMode)await openWorkspace(data.session.user)}
-veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
+veloSupabase.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showNewPasswordScreen();return}if(event==="SIGNED_OUT"){currentUser=null;currentBusiness=null;currentSubscription=null;workspaceReadOnly=true;customers=[];followUps=[];interactions=[];paymentTransactions=[];customerTransactions=[];ownedBusinesses=[];workspaceStatuses={};selectedCustomerId=null;editingCustomer=false;editingInteractionId=null;appShell.style.display="none";authScreen.style.display="block";document.getElementById("signOutBtn").style.display="none";if(authView!=="reset")setAuthMode("login")}});
 startApp();
 </script>
 <script>
