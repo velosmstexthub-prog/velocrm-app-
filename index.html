@@ -1639,7 +1639,7 @@ document.getElementById("authForm").addEventListener("submit",async function(eve
  event.preventDefault();clearMessage(authMessage);const button=document.getElementById("authSubmit"),email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;if(authMode==="signup"&&password.length<12){showMessage(authMessage,"Your password must contain at least 12 characters.","error");return}button.disabled=true;button.textContent="Please wait...";
  try{if(authMode==="signup"){const businessName=document.getElementById("businessName").value.trim();if(!businessName)throw new Error("Please enter your business name.");const {data,error}=await veloSupabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{business_name:businessName}}});if(error)throw error;if(data.session){showMessage(authMessage,"Your account has been created. Opening your workspace...","success");await openWorkspace(data.user)}else showMessage(authMessage,"Account created. Please check your email and confirm your address. Then return here and log in.","success")}else{const {data,error}=await veloSupabase.auth.signInWithPassword({email,password});if(error)throw error;await openWorkspace(data.user)}}catch(error){showMessage(authMessage,error.message||"Something went wrong. Please try again.","error")}finally{button.disabled=false;button.textContent=authMode==="signup"?"Create account":"Log in"}
 });
-document.getElementById("forgotPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const email=document.getElementById("recoveryEmail").value.trim(),button=document.getElementById("sendRecoveryEmailBtn");if(!email){showMessage(authMessage,"Enter the email address on your VeloCRM account.","error");return}button.disabled=true;button.textContent="Sending...";try{const {error}=await veloSupabase.auth.resetPasswordForEmail(email,{redirectTo:"https://crm.veloaxis.com.ng/"});if(error)throw error;showMessage(authMessage,"If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.","success")}catch(error){showMessage(authMessage,error.message||"We couldn't send the reset email. Please try again.","error")}finally{button.disabled=false;button.textContent="Send reset link"}});
+document.getElementById("forgotPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const email=document.getElementById("recoveryEmail").value.trim(),button=document.getElementById("sendRecoveryEmailBtn");if(!email){showMessage(authMessage,"Enter the email address on your VeloCRM account.","error");return}button.disabled=true;button.textContent="Sending...";try{const {error}=await veloSupabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});if(error)throw error;showMessage(authMessage,"If an account exists for that email, a password reset link has been sent. Check your inbox and spam folder.","success")}catch(error){showMessage(authMessage,error.message||"We couldn't send the reset email. Please try again.","error")}finally{button.disabled=false;button.textContent="Send reset link"}});
 document.getElementById("newPasswordForm").addEventListener("submit",async function(event){event.preventDefault();clearMessage(authMessage);const password=document.getElementById("newPassword").value,confirmation=document.getElementById("confirmNewPassword").value,button=document.getElementById("saveNewPasswordBtn");if(password.length<12){showMessage(authMessage,"Your new password must contain at least 12 characters.","error");return}if(password!==confirmation){showMessage(authMessage,"The passwords do not match. Please check them and try again.","error");return}button.disabled=true;button.textContent="Saving...";try{const {error}=await veloSupabase.auth.updateUser({password});if(error)throw error;await veloSupabase.auth.signOut();recoveryMode=false;setAuthMode("login");showMessage(authMessage,"Your password has been updated. Please log in with your new password.","success");document.getElementById("newPasswordForm").reset()}catch(error){showMessage(authMessage,error.message||"We couldn't update your password. Please request a new reset link.","error")}finally{button.disabled=false;button.textContent="Save new password"}});
 async function openWorkspace(user){
  currentUser=user;currentSubscription=null;clearMessage(authMessage);authScreen.style.display="none";appShell.style.display="block";document.getElementById("signOutBtn").style.display="inline-block";
@@ -1976,15 +1976,21 @@ async function collectWorkspaceBackup(){
   ]);
   backupFollowUps.push(...followupRows);backupInteractions.push(...interactionRows);
  }
- return {format:BACKUP_FORMAT,version:BACKUP_VERSION,app:"VeloCRM",exported_at:new Date().toISOString(),account_id:currentUser.id,business,customers:backupCustomers,follow_ups:backupFollowUps,interactions:backupInteractions};
+ const backupTransactions=await fetchAllBackupRows("customer_transactions",query=>query.eq("business_id",currentBusiness.id));
+ return {format:BACKUP_FORMAT,version:BACKUP_VERSION,app:"VeloCRM",exported_at:new Date().toISOString(),account_id:currentUser.id,business,customers:backupCustomers,follow_ups:backupFollowUps,interactions:backupInteractions,customer_transactions:backupTransactions};
 }
 function validateWorkspaceBackup(backup){
  if(!backup||typeof backup!=="object"||backup.format!==BACKUP_FORMAT||backup.version!==BACKUP_VERSION)throw new Error("This file is not a supported VeloCRM workspace backup.");
  if(!backup.business||backup.business.id!==currentBusiness?.id||backup.business.owner_id!==currentUser?.id||backup.account_id!==currentUser?.id)throw new Error("This backup belongs to a different account or business. Sign in to the original account to restore it.");
  for(const key of ["customers","follow_ups","interactions"]){if(!Array.isArray(backup[key]))throw new Error("The backup is incomplete: "+key+" data is missing.");if(backup[key].length>50000)throw new Error("This backup contains too many records to restore safely.");}
+ // Older version-1 backups did not include payment history; accept them as having no transactions.
+ if(backup.customer_transactions===undefined)backup.customer_transactions=[];
+ if(!Array.isArray(backup.customer_transactions)||backup.customer_transactions.length>50000)throw new Error("The backup contains invalid or too many customer payment records.");
  const customerIds=new Set();
  for(const customer of backup.customers){if(!customer||typeof customer.id!=="string"||!customer.id||customer.business_id!==backup.business.id||typeof customer.name!=="string"||!customer.name.trim())throw new Error("The backup contains an invalid customer record.");if(customerIds.has(customer.id))throw new Error("The backup contains duplicate customer IDs.");customerIds.add(customer.id)}
  for(const key of ["follow_ups","interactions"]){const seen=new Set();for(const record of backup[key]){if(!record||typeof record.id!=="string"||!record.id||typeof record.customer_id!=="string"||!customerIds.has(record.customer_id))throw new Error("The backup contains an invalid "+key.replace("_"," ")+" record or a missing customer link.");if(seen.has(record.id))throw new Error("The backup contains duplicate record IDs.");seen.add(record.id)}}
+ const transactionIds=new Set();
+ for(const transaction of backup.customer_transactions){if(!transaction||typeof transaction.id!=="string"||!transaction.id||transaction.business_id!==backup.business.id||typeof transaction.customer_id!=="string"||!customerIds.has(transaction.customer_id))throw new Error("The backup contains an invalid customer payment record or a missing customer link.");if(transactionIds.has(transaction.id))throw new Error("The backup contains duplicate customer payment IDs.");transactionIds.add(transaction.id)}
 }
 async function insertBackupRows(table,rows){
  let inserted=0;
@@ -2004,7 +2010,7 @@ document.getElementById("downloadBackupBtn").addEventListener("click",async func
   const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="veloCRM-full-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
-  showMessage(backupMessage,"Full backup downloaded: "+backup.customers.length+" customers, "+backup.follow_ups.length+" follow-ups and "+backup.interactions.length+" interactions.","success");
+  showMessage(backupMessage,"Full backup downloaded: "+backup.customers.length+" customers, "+backup.follow_ups.length+" follow-ups, "+backup.interactions.length+" interactions and "+backup.customer_transactions.length+" payment records.","success");
  }catch(error){showMessage(backupMessage,error.message||"Could not create your backup.","error")}
  finally{button.disabled=false;button.textContent="Download Full Backup"}
 });
@@ -2014,16 +2020,17 @@ document.getElementById("restoreBackupFile").addEventListener("change",async fun
  try{
   if(file.size>25*1024*1024)throw new Error("This backup is larger than 25 MB. Please use a smaller backup file.");
   const backup=JSON.parse(await file.text());validateWorkspaceBackup(backup);
-  const total=backup.customers.length+backup.follow_ups.length+backup.interactions.length;
-  if(!total){showMessage(backupMessage,"This backup contains no customer, follow-up or interaction records to restore.","error");return}
-  const confirmed=await confirmVeloCRM({title:"Restore this VeloCRM backup?",message:"The backup contains "+backup.customers.length+" customers, "+backup.follow_ups.length+" follow-ups and "+backup.interactions.length+" interactions. Missing records will be added. Existing records will not be overwritten or deleted.",confirmText:"Restore backup"});
+  const total=backup.customers.length+backup.follow_ups.length+backup.interactions.length+backup.customer_transactions.length;
+  if(!total){showMessage(backupMessage,"This backup contains no customer, follow-up, interaction or payment records to restore.","error");return}
+  const confirmed=await confirmVeloCRM({title:"Restore this VeloCRM backup?",message:"The backup contains "+backup.customers.length+" customers, "+backup.follow_ups.length+" follow-ups, "+backup.interactions.length+" interactions and "+backup.customer_transactions.length+" payment records. Missing records will be added. Existing records will not be overwritten or deleted.",confirmText:"Restore backup"});
   if(!confirmed)return;
   const button=document.getElementById("chooseRestoreBtn"),downloadButton=document.getElementById("downloadBackupBtn");button.disabled=true;downloadButton.disabled=true;button.textContent="Restoring...";
   try{
    await insertBackupRows("customers",backup.customers);
    await insertBackupRows("follow_ups",backup.follow_ups);
    await insertBackupRows("interactions",backup.interactions);
-   await loadCustomers();await loadFollowUps();await loadInteractions();
+   await insertBackupRows("customer_transactions",backup.customer_transactions);
+   await loadCustomers();await loadFollowUps();await loadInteractions();await loadCustomerTransactions();
    showMessage(backupMessage,"Restore completed. Missing records from the backup have been added. Existing records were left unchanged.","success");
   }catch(error){showMessage(backupMessage,"Restore stopped before all records could be added: "+(error.message||"Database error")+". You can safely try the same backup again; records already restored will be skipped.","error")}
   finally{button.disabled=false;downloadButton.disabled=false;button.textContent="Restore from Backup"}
