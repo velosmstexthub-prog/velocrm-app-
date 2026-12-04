@@ -196,13 +196,21 @@ html[data-theme="light"] .customer-payment-form input,html[data-theme="light"] .
 .getting-started-intro{padding:18px;margin-bottom:14px;border:1px solid #454545;border-radius:11px;background:linear-gradient(145deg,#1b1b1b,#101010)}
 .getting-started-intro strong{display:block;color:#eee;font-size:15px;margin-bottom:7px}
 .getting-started-intro p,.getting-started-step p,.getting-started-footer p{color:#999;font-size:13px;line-height:1.65;margin:0}
+.getting-started-progress{padding:16px 18px;margin-bottom:12px;border:1px solid #454545;border-radius:10px;background:#141414}
+.getting-started-progress-top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px;color:#ddd;font-size:13px}
+.getting-started-progress-top strong{font-size:14px;color:#eee}
+.getting-started-progress-track{height:8px;background:#333;border-radius:20px;overflow:hidden}
+.getting-started-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#888,#ddd);border-radius:20px;transition:width .25s ease}
 .getting-started-step{display:grid;grid-template-columns:42px 1fr;gap:14px;padding:18px 4px;border-bottom:1px solid #303030}
 .getting-started-number{font-size:17px;font-weight:700;color:#aaa;letter-spacing:1px}
 .getting-started-step h2,.getting-started-footer h2{font-size:16px;margin:0 0 7px;color:#eee}
 .getting-started-step button{margin-top:12px;min-height:40px}
+.getting-started-step-state{display:inline-flex;margin-top:8px;padding:3px 8px;border:1px solid #555;border-radius:20px;color:#aaa;font-size:10px}
+.getting-started-step.is-complete .getting-started-step-state{border-color:#547b5c;color:#bfe8c6}
+.getting-started-step.is-complete .getting-started-number{color:#bfe8c6}
 .getting-started-footer{padding:20px 4px}
 .getting-started-footer button{margin-top:13px}
-@media(max-width:520px){.getting-started-intro{padding:15px}.getting-started-step{grid-template-columns:32px 1fr;gap:10px;padding:16px 2px}}
+@media(max-width:520px){.getting-started-intro{padding:15px}.getting-started-step{grid-template-columns:32px 1fr;gap:10px;padding:16px 2px}.getting-started-progress{padding:14px}}
 
 /* Add Customer form refinement */
 .add-customer-layout{max-width:680px;margin-top:20px}
@@ -1274,12 +1282,14 @@ html[data-theme="light"] .analytics-footnote{color:var(--vc-muted)!important}
 <section id="gettingStarted" class="page">
   <div class="welcome"><small>YOUR FIRST STEPS</small><h1>Getting Started with VeloCRM</h1><p>A simple guide to setting up your workspace and building stronger customer relationships.</p></div>
   <div class="getting-started-wrap">
-    <div class="getting-started-intro"><strong>Start with the customer. Build from there.</strong><p>VeloCRM brings your customer records, conversations and follow-up reminders together. You can complete these steps at your own pace.</p></div>
-    <div class="getting-started-step"><span class="getting-started-number">01</span><div><h2>Add your first customer</h2><p>Save a customer's name and, when available, their phone number or email address. You can update the record later.</p><button type="button" onclick="showPage('addCustomer',null)">Add a customer</button></div></div>
-    <div class="getting-started-step"><span class="getting-started-number">02</span><div><h2>Record a conversation</h2><p>After a call, WhatsApp chat, email or in-person discussion, save a short note so you can remember what happened.</p><button type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">Record interaction</button></div></div>
-    <div class="getting-started-step"><span class="getting-started-number">03</span><div><h2>Schedule your next follow-up</h2><p>Choose a saved customer, write what you need to do and set a date and time for the reminder.</p><button type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">Schedule follow-up</button></div></div>
-    <div class="getting-started-step"><span class="getting-started-number">04</span><div><h2>Choose your reminder preferences</h2><p>Visit Notifications to choose whether to receive email reminders and when they should be sent. Android push notifications are not available yet.</p><button type="button" onclick="showPage('notifications',document.querySelectorAll('nav button')[6])">Notification settings</button></div></div>
-    <div class="getting-started-footer"><h2>Keep your workspace organised</h2><p>Use Customers to search and review records, Follow-ups to track what is due, Interactions to review conversations, and Billing &amp; Payments to view your subscription and verified Paystack payment records.</p><button type="button" class="secondary" onclick="showPage('about',document.querySelectorAll('nav button')[8])">Learn about VeloCRM</button></div>
+    <div class="getting-started-intro"><strong>Start with the customer. Build from there.</strong><p>VeloCRM brings your customer records, conversations, follow-up reminders and customer payments together. Complete these steps at your own pace; your progress updates as you use your workspace.</p></div>
+    <div class="getting-started-progress" aria-live="polite"><div class="getting-started-progress-top"><strong>Your setup progress</strong><span id="gettingStartedProgressText">0 of 4 completed</span></div><div class="getting-started-progress-track" role="progressbar" aria-label="Getting started progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" id="gettingStartedProgressBar"><div class="getting-started-progress-fill" id="gettingStartedProgressFill"></div></div></div>
+    <div class="getting-started-step" id="gettingStartedStepCustomer"><span class="getting-started-number">01</span><div><h2>Add your first customer</h2><p>Save a customer's name and, when available, their phone number or email address. You can update the record later.</p><span class="getting-started-step-state" id="gettingStartedCustomerState">Not started</span><br><button type="button" onclick="showPage('addCustomer',null)">Add a customer</button></div></div>
+    <div class="getting-started-step" id="gettingStartedStepInteraction"><span class="getting-started-number">02</span><div><h2>Record a conversation</h2><p>After a call, WhatsApp chat, email or in-person discussion, save a short note so you can remember what happened.</p><span class="getting-started-step-state" id="gettingStartedInteractionState">Not started</span><br><button type="button" onclick="showPage('interactions',document.querySelectorAll('nav button')[5])">Record interaction</button></div></div>
+    <div class="getting-started-step" id="gettingStartedStepFollowup"><span class="getting-started-number">03</span><div><h2>Schedule your next follow-up</h2><p>Choose a saved customer, write what you need to do and set a date and time for the reminder.</p><span class="getting-started-step-state" id="gettingStartedFollowupState">Not started</span><br><button type="button" onclick="showPage('followups',document.querySelectorAll('nav button')[4])">Schedule follow-up</button></div></div>
+    <div class="getting-started-step" id="gettingStartedStepPayment"><span class="getting-started-number">04</span><div><h2>Record a customer payment</h2><p>Open a customer profile and use Record Payment to keep successful, pending and other transaction records organised. Review totals and transaction details in Payment Reports.</p><span class="getting-started-step-state" id="gettingStartedPaymentState">Not started</span><br><button type="button" onclick="showPage('customers',document.querySelectorAll('nav button')[2])">Open customers</button> <button type="button" class="secondary" onclick="showPage('paymentReports',document.querySelectorAll('nav button')[10])">View Payment Reports</button></div></div>
+    <div class="getting-started-step"><span class="getting-started-number">05</span><div><h2>Choose your reminder preferences</h2><p>Visit Notifications to choose whether to receive email reminders and when they should be sent. Android push notifications are not available yet.</p><button type="button" class="secondary" onclick="showPage('notifications',document.querySelectorAll('nav button')[6])">Notification settings</button></div></div>
+    <div class="getting-started-footer"><h2>Make VeloCRM work your way</h2><p>Use Customers to review records, Follow-ups to track what is due, Interactions to review conversations, and Billing &amp; Payments to manage your VeloCRM subscription.</p><button type="button" class="secondary" onclick="showPage('about',document.querySelectorAll('nav button')[8])">Learn about VeloCRM</button></div>
   </div>
 </section>
 <section id="billing" class="page">
@@ -2522,10 +2532,25 @@ analyticsRangeNode.addEventListener("change",()=>{
  renderAnalytics();
 });
 
+function renderGettingStartedProgress(){
+ const checks=[
+  {step:"gettingStartedStepCustomer",state:"gettingStartedCustomerState",done:customers.length>0},
+  {step:"gettingStartedStepInteraction",state:"gettingStartedInteractionState",done:interactions.length>0},
+  {step:"gettingStartedStepFollowup",state:"gettingStartedFollowupState",done:followUps.length>0},
+  {step:"gettingStartedStepPayment",state:"gettingStartedPaymentState",done:customerTransactions.length>0}
+ ];
+ const completed=checks.filter(item=>item.done).length;
+ checks.forEach(item=>{const step=document.getElementById(item.step),state=document.getElementById(item.state);if(step)step.classList.toggle("is-complete",item.done);if(state)state.textContent=item.done?"Completed":"Not started"});
+ const textNode=document.getElementById("gettingStartedProgressText"),fill=document.getElementById("gettingStartedProgressFill"),bar=document.getElementById("gettingStartedProgressBar");
+ if(textNode)textNode.textContent=completed+" of "+checks.length+" completed";
+ if(fill)fill.style.width=(completed/checks.length*100)+"%";
+ if(bar)bar.setAttribute("aria-valuenow",String(completed));
+}
+
 function showPage(id,button){
  if(id==="addCustomer"&&workspaceReadOnly){id="billing";button=document.querySelector('nav button[onclick*="showPage(\'billing"]');const notice=document.getElementById("paymentHistoryMessage");if(notice)showMessage(notice,"Your subscription has expired. Choose a plan above to restore full access.","error")}
  document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll("nav button").forEach(navButton=>navButton.classList.remove("active"));if(button)button.classList.add("active");
- if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="analytics"){renderAnalytics()}if(id==="paymentReports"){renderPaymentReports()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable");loadAccountDeletionRequest()}
+ if(id==="followups"&&currentBusiness){renderFollowupCustomerOptions();loadFollowUps().catch(error=>showMessage(document.getElementById("followupMessage"),error.message||"Could not load follow-ups.","error"))}if(id==="interactions"&&currentBusiness){renderInteractionCustomerOptions();loadInteractions().catch(error=>showMessage(document.getElementById("interactionMessage"),error.message||"Could not load interaction history.","error"))}if(id==="notifications"&&currentUser){loadNotificationPreferences()}if(id==="billing"&&currentBusiness){renderBillingSummary();loadPaymentTransactions()}if(id==="analytics"){renderAnalytics()}if(id==="paymentReports"){renderPaymentReports()}if(id==="account"&&currentUser){const emailNode=document.getElementById("accountEmailDisplay");if(emailNode)emailNode.textContent="Signed in as: "+(currentUser.email||"Email unavailable");loadAccountDeletionRequest()}if(id==="gettingStarted"){renderGettingStartedProgress()}
 }
 const signOutDialog=document.getElementById("signOutDialog");
 const deleteRequestDialog=document.getElementById("deleteRequestDialog");
