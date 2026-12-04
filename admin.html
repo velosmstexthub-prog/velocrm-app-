@@ -53,11 +53,15 @@
 (() => {
  const SUPABASE_URL='https://fvfmtdvzmcrojhdckvhe.supabase.co';
  const SUPABASE_KEY='sb_publishable_9wGu3S-3qBJLrBYNAj_mgQ_ARyLUAMS';
- const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  const $=id=>document.getElementById(id);
- let signedInUser=null,rows=[];
  const show=(node,msg,type='')=>{node.textContent=msg;node.className='notice'+(type?' '+type:'');node.classList.remove('hidden')};
  const hide=node=>node.classList.add('hidden');
+ window.addEventListener('error',e=>{const n=$('loginMessage');if(n)show(n,'Admin Console script error: '+(e.message||'Unknown browser error')+'. Please report this message.','error')});
+ window.addEventListener('unhandledrejection',e=>{const n=$('loginMessage');if(n)show(n,'Admin Console connection error: '+(e.reason?.message||String(e.reason||'Unknown error'))+'. Please report this message.','error')});
+ if(!window.supabase||typeof window.supabase.createClient!=='function'){show($('loginMessage'),'Supabase library did not load. Check your internet connection or try again later.','error');return}
+ let db;try{db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(initError){show($('loginMessage'),'Supabase client could not start: '+(initError.message||String(initError)),'error');return}
+ let signedInUser=null,rows=[];
+ show($('loginMessage'),'Admin Console loaded. Supabase client initialised. Sign in to continue.','good');
  const fmt=value=>value?new Date(value).toLocaleString(): '—';
  const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function setSignedOut(message=''){$('dashboard').classList.add('hidden');$('loginPanel').classList.remove('hidden');if(message)show($('loginMessage'),message,'error')}
@@ -173,11 +177,11 @@
  $('showBillingBtn').addEventListener('click',()=>{$('requestsView').classList.add('hidden');$('businessesView').classList.add('hidden');$('billingView').classList.remove('hidden');if(!billingData.subscriptions.length&&!billingData.payments.length)loadBilling()});
  $('refreshBusinessesBtn').addEventListener('click',loadBusinesses);$('businessSearch').addEventListener('input',renderBusinesses);
  $('refreshBillingBtn').addEventListener('click',loadBilling);$('subscriptionSearch').addEventListener('input',renderSubscriptions);$('subscriptionFilter').addEventListener('change',renderSubscriptions);$('transactionSearch').addEventListener('input',renderTransactions);$('transactionFilter').addEventListener('change',renderTransactions);$('environmentFilter').addEventListener('change',renderTransactions);
- $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;hide($('loginMessage'));try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await enterConsole(data.user)}catch(err){show($('loginMessage'),err.message||'Sign-in failed.','error')}finally{$('loginBtn').disabled=false}});
+ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;show($('loginMessage'),'Signing in… checking your Supabase account.');try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;if(!data?.user)throw new Error('Supabase returned no user after sign-in.');show($('loginMessage'),'Password accepted. Checking administrator permission…');await enterConsole(data.user)}catch(err){show($('loginMessage'),'Sign-in / administrator check failed: '+(err.message||String(err)),'error')}finally{$('loginBtn').disabled=false}});
  $('signOutBtn').addEventListener('click',async()=>{await db.auth.signOut();signedInUser=null;rows=[];setSignedOut('You have signed out.')});
  $('refreshBtn').addEventListener('click',loadRequests);$('searchInput').addEventListener('input',render);$('statusFilter').addEventListener('change',render);
  $('requestList').addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b)updateRequest(b.dataset.id,b.dataset.action)});
- db.auth.getSession().then(async({data,error})=>{if(error)return; if(data.session){try{await enterConsole(data.session.user)}catch(err){await db.auth.signOut();setSignedOut('Administrator check failed: '+err.message)}});
-})();
+ db.auth.getSession().then(async({data,error})=>{if(error)return; if(data.session){try{await enterConsole(data.session.user)}catch(err){await db.auth.signOut();setSignedOut('Administrator check failed: '+err.message)}}});
+ })();
 </script>
 </body></html>
